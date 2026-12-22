@@ -9,6 +9,55 @@
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <script src="./vendor/supabase.js"></script>
+  <script>
+    window.supabaseReady = (async () => {
+      const supabaseUrl = "https://kanojofqjquyzlfqfxuz.supabase.co";
+      const publishableKey = "sb_publishable_yrO5VDiN2FraboazyxboKw_rL4OkOIC";
+
+      if (!window.supabase?.createClient) {
+        window.__supabaseStatus = { configured: false, error: "Bibliothèque Supabase non chargée" };
+        console.error("[SmartCouture] Bibliothèque Supabase non chargée");
+        return null;
+      }
+
+      try {
+        const client = window.supabase.createClient(supabaseUrl, publishableKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        window.supabaseClient = client;
+
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        const restResponse = await fetch(`${supabaseUrl}/rest/v1/`, {
+          method: "GET",
+          headers: {
+            apikey: publishableKey,
+            Authorization: `Bearer ${publishableKey}`
+          }
+        }).catch((error) => ({ ok: false, status: 0, error }));
+
+        window.__supabaseStatus = {
+          configured: true,
+          sessionPresent: Boolean(sessionData?.session),
+          sessionError: sessionError?.message || null,
+          restStatus: restResponse.status,
+          restReachable: restResponse.ok
+        };
+        window.dispatchEvent(new CustomEvent("smartcouture:supabase-ready", {
+          detail: { client, status: window.__supabaseStatus }
+        }));
+        return client;
+      } catch (error) {
+        window.__supabaseStatus = { configured: false, error: error.message };
+        console.error("[SmartCouture] Initialisation Supabase impossible", error);
+        return null;
+      }
+    })();
+  </script>
   <style>
     :root {
       --blue: #0F1419;
