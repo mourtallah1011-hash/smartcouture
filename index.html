@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>SmartCouture — Studio d'Atelier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <style>
+    :root {
+      --blue: #0F1419;
+      --blue-dark: #000000;
+      --blue-soft: rgba(15, 20, 25, 0.08);
+      --bg: #FFFFFF;
+      --bg-mesh: linear-gradient(180deg, #FFFFFF 0%, #F7F9F9 100%);
+      --surface: #F7F9F9;
+      --card: rgba(255, 255, 255, 0.86);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --ink: #0F1419;
+      --muted: #536471;
+      --line: rgba(15, 20, 25, 0.12);
+      --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --ok: #0F1419;
+      --ok-soft: #EFF3F4;
+      --warn: #B45309;
+      --warn-soft: #FEF3C7;
+      --err: #DC2626;
+      --err-soft: #FEE2E2;
+      --radius: 18px;
+      --shadow: 0 10px 28px rgba(15, 20, 25, 0.08);
+      --blur: blur(22px) saturate(165%);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      background-image: var(--bg-mesh);
+      color: var(--ink);
+      font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; transition: transform .18s var(--ease), background-color .18s var(--ease), border-color .18s var(--ease); }
+    button:active { transform: scale(0.97); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .ico { width: 18px; height: 18px; stroke-width: 2; flex-shrink: 0; display: inline-block; }
+
+    /* Topbar Liquid Glass */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--glass-strong);
+      backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border-bottom: 1px solid var(--line); box-shadow: var(--glass-shine);
+      padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .profile-trigger { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 999px; text-align: left; }
+    .profile-trigger:hover { background: rgba(15, 20, 25, 0.05); }
+    .avatar-box {
+      width: 38px; height: 38px; border-radius: 999px;
+      background: var(--blue-dark); color: #fff; display: grid; place-items: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px; overflow: hidden; flex-shrink: 0;
+    }
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    .nav-desktop { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-right: auto; }
+    .nav-btn { padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .nav-btn:hover { background: rgba(15, 20, 25, 0.05); color: var(--ink); }
+    .nav-btn.active { background: var(--blue-dark); color: #fff; }
+
+    .search-box {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.72); border: 1px solid var(--line);
+      border-radius: 999px; padding: 7px 13px; min-width: 170px; flex: 1 1 200px; max-width: 280px;
+    }
+    .search-box input { border: 0; background: transparent; width: 100%; font-size: 13px; outline: none; }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .bell-btn {
+      position: relative; width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.8);
+      display: grid; place-items: center; color: var(--ink); flex-shrink: 0;
+    }
+    .bell-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 999px; background: var(--err); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+
+    .btn-primary {
+      background: var(--blue-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-primary:hover { background: #272C30; }
+    .btn-wa {
+      background: var(--blue-dark); color: #fff; padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.78); color: var(--ink); border: 1px solid var(--line);
+      padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.96); }
+
+    .shell { max-width: 1280px; margin: 0 auto; padding: 18px 16px calc(130px + env(safe-area-inset-bottom)); }
+    .page { display: none; flex-direction: column; gap: 14px; }
+    .page.active { display: flex; animation: pageFade .24s var(--ease); }
+    @keyframes pageFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 17px; box-shadow: var(--shadow), var(--glass-shine);
+    }
+
+    /* Accueil */
+    .atelier-banner {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.92) 0%, rgba(22, 24, 28, 0.92) 65%, rgba(39, 44, 48, 0.9) 100%);
+      backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      color: #fff; border-radius: 24px; padding: 26px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+    }
+    .atelier-banner-brand { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 320px; }
+    .atelier-banner-logo {
+      width: 64px; height: 64px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28);
+      display: grid; place-items: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; overflow: hidden; flex-shrink: 0;
+    }
+    .atelier-banner-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .atelier-kicker { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .82; }
+    .atelier-banner h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.15; margin-top: 2px; }
+    .atelier-voiceover { font-size: 12px; font-style: italic; opacity: .8; margin-top: 5px; }
+    .atelier-meta { font-size: 13px; opacity: .9; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .atelier-banner .btn-primary { background: #fff; color: #000; }
+    .atelier-banner .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+
+    .quick-shortcuts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 920px) { .quick-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .quick-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .shortcut-btn {
+      background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
+    }
+    .shortcut-btn:hover { background: rgba(255, 255, 255, 0.98); }
+    .shortcut-icon { width: 38px; height: 38px; border-radius: 999px; background: var(--blue-dark); color: #fff; display: grid; place-items: center; }
+    .shortcut-btn strong { font-size: 14px; }
+    .shortcut-btn span { font-size: 12px; color: var(--muted); }
+
+    .order-alert-row {
+      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+      border: 1px solid var(--line); border-radius: 18px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .order-alert-row:hover { background: #fff; }
+    .alert-orb {
+      min-width: 64px; height: 64px; padding: 0 10px; border-radius: 999px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; font-weight: 800; line-height: 1.05; flex-shrink: 0; border: 2px solid transparent;
+    }
+    .alert-orb small { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+    .alert-orb strong { font-size: 13px; }
+    .alert-orb.late { background: var(--err-soft); color: var(--err); border-color: var(--err); }
+    .alert-orb.soon { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+    .alert-orb.ready { background: #0F1419; color: #fff; }
+    .alert-orb.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--line); }
+
+    /* Catalogue */
+    .morph-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .morph-btn {
+      padding: 13px 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.85); font-weight: 700; font-size: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .morph-btn.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+    .sub-options-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sub-options-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; }
+    .chip { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip.on { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+
+    .catalog-masonry { column-count: 4; column-gap: 14px; }
+    @media (max-width: 1120px) { .catalog-masonry { column-count: 3; } }
+    @media (max-width: 720px) { .catalog-masonry { column-count: 2; column-gap: 10px; } }
+    .pin-card { break-inside: avoid; margin-bottom: 14px; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid var(--line); display: inline-block; width: 100%; }
+    @media (max-width: 720px) { .pin-card { margin-bottom: 10px; border-radius: 16px; } }
+    .pin-media { position: relative; cursor: pointer; background: var(--surface); }
+    .pin-media img { width: 100%; height: auto; min-height: 150px; max-height: 440px; object-fit: cover; display: block; }
+    .pin-more { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #fff; display: grid; place-items: center; }
+    .pin-meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .pin-title { font-size: 13px; font-weight: 700; }
+    .pin-sub { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--ok-soft); color: var(--ink); }
+
+    .lightbox-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .lightbox-thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 2px solid transparent; cursor: pointer; flex-shrink: 0; }
+    .lightbox-thumbs img.active { border-color: var(--ink); }
+
+    /* Paramètres : tiroir vertical Liquid Glass non-plein-écran sur mobile */
+    .settings-layout { display: grid; grid-template-columns: 270px 1fr; gap: 14px; align-items: start; position: relative; }
+    .settings-nav {
+      display: flex; flex-direction: column; gap: 4px;
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14), var(--glass-shine);
+    }
+    .settings-item { width: 100%; text-align: left; padding: 13px 15px; border-radius: 14px; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+    .settings-item:last-child { border-bottom: 0; }
+    .settings-item.active { background: var(--blue-dark); color: #fff; }
+    .settings-back { display: none; margin-bottom: 10px; }
+
+    @media (max-width: 820px) {
+      .settings-layout { grid-template-columns: 1fr; }
+      .settings-layout.viewing-detail .settings-nav { display: none !important; }
+      .settings-layout.viewing-detail #settingsContent { display: block !important; }
+      .settings-layout.viewing-detail .settings-back { display: inline-flex !important; }
+      .settings-layout:not(.viewing-detail) #settingsContent,
+      .settings-layout:not(.viewing-detail) .settings-back { display: none !important; }
+    }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .input { background: rgba(255, 255, 255, 0.9); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font-size: 14px; width: 100%; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field-row { display: flex; gap: 6px; align-items: center; }
+    .mic-mini { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; flex-shrink: 0; }
+    .mic-mini.on { background: var(--err); color: #fff; border-color: var(--err); animation: pulseMic 1s infinite; }
+    @keyframes pulseMic { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.35); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
+    .list-stack { display: flex; flex-direction: column; gap: 8px; }
+    .row-card { background: rgba(255, 255, 255, 0.88); border: 1px solid var(--line); border-radius: 16px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .studio-grid { display: grid; grid-template-columns: 330px 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 980px) { .studio-grid { grid-template-columns: 1fr; } }
+    .stage-box { min-height: 360px; border-radius: 14px; overflow: hidden; background: #0F1419; display: grid; place-items: center; cursor: pointer; }
+    .stage-box img { width: 100%; height: 360px; object-fit: cover; }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .step-pill { padding: 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 700; text-align: center; }
+    .step-pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+
+    /* Drawer latéral Liquid Glass : pleine hauteur verticale, largeur réduite (~72% max) */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.24); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; z-index: 80; }
+    .drawer-backdrop.open { display: block; }
+    .account-drawer {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: min(72vw, 330px);
+      height: 100dvh;
+      border-radius: 0 26px 26px 0;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(24px) saturate(175%);
+      -webkit-backdrop-filter: blur(24px) saturate(175%);
+      border-right: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 18px 0 48px rgba(0, 0, 0, 0.16), var(--glass-shine);
+      transform: translateX(-100%);
+      transition: transform .3s var(--ease);
+      z-index: 90;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .account-drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 18px 16px;
+      padding-top: calc(18px + env(safe-area-inset-top));
+      background: rgba(0, 0, 0, 0.92);
+      color: #fff;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border-radius: 0 24px 0 0;
+    }
+    .drawer-item { width: 100%; text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .drawer-footer {
+      margin-top: auto;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    .notif-panel { position: fixed; right: 16px; top: 64px; width: 375px; max-width: calc(100vw - 32px); max-height: 75vh; overflow-y: auto; background: rgba(255, 255, 255, 0.92); backdrop-filter: var(--blur); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16); z-index: 85; display: none; padding: 13px; }
+    .notif-panel.open { display: block; }
+
+    .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.38); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 95; padding: 14px; }
+    .backdrop.open { display: flex; }
+    .modal { width: 680px; max-width: 100%; max-height: 89vh; overflow-y: auto; background: rgba(255, 255, 255, 0.95); backdrop-filter: var(--blur); border: 1px solid var(--line); border-radius: 22px; padding: 19px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22); }
+
+    /* Visuel commande : photo + carrés mensurations */
+    .order-visual-hero { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+    .order-model-thumb { width: 112px; height: 136px; border-radius: 12px; object-fit: cover; background: #0F1419; }
+    .measures-squares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 500px) { .measures-squares { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .measure-square { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 3px; }
+    .measure-square span { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .measure-square strong { font-size: 16px; font-weight: 800; }
+
+    .toast { position: fixed; left: 50%; bottom: calc(98px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(16px); background: #000; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; z-index: 110; transition: .22s var(--ease); display: inline-flex; align-items: center; gap: 8px; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-lottie { width: 18px; height: 18px; display: none; }
+
+    .bottom-nav {
+      display: none; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 50;
+      background: rgba(255, 255, 255, 0.82); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 999px; padding: 6px 8px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14), var(--glass-shine);
+      justify-content: space-around; align-items: center;
+    }
+    .b-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 9px; border-radius: 999px; }
+    .b-btn.active { background: var(--blue-dark); color: #fff; }
+    .b-mic { width: 46px; height: 46px; border-radius: 999px; background: var(--blue-dark); color: #fff; display: grid; place-items: center; }
+    .b-mic.on { background: var(--err); }
+    @media (max-width: 860px) { .nav-desktop { display: none; } .bottom-nav { display: flex; } }
+
+    .tracking-shell { max-width: 640px; margin: 24px auto; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+    .step-track { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .step-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--surface); font-size: 13px; }
+    .step-row.done { background: #0F1419; color: #fff; font-weight: 700; }
+
+    .print-only { display: none; }
+    @media print {
+      .no-print, .topbar, .bottom-nav, .toast, .backdrop, .drawer-backdrop, .account-drawer, .notif-panel, #clientTrackingView { display: none !important; }
+      body { background: #fff !important; color: #000 !important; font-size: 12pt; }
+      .print-only { display: block !important; }
+      .a4-head { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; }
+      .a4-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+      .a4-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div id="clientTrackingView" style="display:none;padding:14px;"></div>
+
+  <header class="topbar no-print" id="appTopbar">
+    <button class="profile-trigger" id="btnProfileMenu" title="Profil de l'atelier et paramètres">
+      <div class="avatar-box" id="topAvatar">AT</div>
+      <div>
+        <div style="font-weight:700;font-size:14px;line-height:1.15;" id="topAtelierName">Atelier SmartCouture</div>
+        <div style="font-size:11px;color:var(--muted);" id="topSubLine">SmartCouture · Actif</div>
+      </div>
+    </button>
+
+    <nav class="nav-desktop">
+      <button class="nav-btn active" data-page="accueil"><i data-lucide="home" class="ico"></i>Accueil</button>
+      <button class="nav-btn" data-page="studio"><i data-lucide="scissors" class="ico"></i>Studio</button>
+      <button class="nav-btn" data-page="commandes"><i data-lucide="clipboard-list" class="ico"></i>Commandes</button>
+      <button class="nav-btn" data-page="clients"><i data-lucide="users" class="ico"></i>Clients</button>
+      <button class="nav-btn" data-page="catalogue"><i data-lucide="book-open" class="ico"></i>Catalogue</button>
+    </nav>
+
+    <div class="search-box">
+      <i data-lucide="search" class="ico" style="color:var(--muted);"></i>
+      <input id="globalSearchInput" placeholder="Recherche (Ctrl+K)..." />
+    </div>
+
+    <div class="top-actions">
+      <button class="bell-btn" id="btnBell" aria-label="Notifications">
+        <i data-lucide="bell" class="ico"></i>
+        <span class="bell-badge" id="bellCount">0</span>
+      </button>
+      <button class="btn-primary" id="btnQuickOrder"><i data-lucide="plus" class="ico"></i>Commande</button>
+    </div>
+  </header>
+
+  <div class="notif-panel no-print" id="notifPanel"></div>
+
+  <div class="drawer-backdrop no-print" id="drawerBackdrop"></div>
+  <aside class="account-drawer no-print" id="accountDrawer">
+    <div class="drawer-head">
+      <div class="avatar-box" id="drawerAvatar">AT</div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:700;font-size:14px;" id="drawerAtelierName">Atelier SmartCouture</div>
+        <div style="font-size:11px;opacity:.85;" id="drawerTailorName">Mbaye Ba</div>
+        <div style="font-size:11px;opacity:.75;" id="drawerPlanLine">Ndèye-Sàñse</div>
+      </div>
+      <button id="btnCloseDrawer" style="color:#fff;" aria-label="Fermer"><i data-lucide="x" class="ico"></i></button>
+    </div>
+    <button class="drawer-item" data-settings-tab="profil"><span>Mon profil & photo</span><i data-lucide="chevron-right" class="ico"></i></button>
+    <button class="drawer-item" data-settings-tab="securite"><span>Sécurité et mot de passe</span><i data-lucide="chevron-right" class="ico"></i></button>
+    <button class="drawer-item" data-settings-tab="abonnement"><span>Mon abonnement</span><i data-lucide="chevron-right" class="ico"></i></button>
+    <button class="drawer-item" data-settings-tab="aide"><span>Aide & FAQ</span><i data-lucide="chevron-right" class="ico"></i></button>
+    <div class="drawer-footer">
+      <button class="drawer-item" id="btnLogout" style="color:var(--err);"><span>Déconnexion</span><i data-lucide="log-out" class="ico"></i></button>
+    </div>
+  </aside>
+
+  <main class="shell no-print" id="appMain">
+    <!-- ACCUEIL -->
+    <section class="page active" id="page-accueil">
+      <div class="atelier-banner">
+        <div class="atelier-banner-brand">
+          <div class="atelier-banner-logo" id="bannerLogo">AT</div>
+          <div>
+            <div class="atelier-kicker" id="homeGreeting">Bonjour, bienvenue</div>
+            <h1 id="homeTitle">ATELIER SMARTCOUTURE</h1>
+            <div class="atelier-voiceover" id="homeVoiceover">« Voix off : chaque fil posé rapproche votre client du grand jour. »</div>
+            <div class="atelier-meta" id="homeMeta">Dakar · WhatsApp +221 77 500 10 10 · Ndèye-Sàñse (Mensuel)</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" data-page="studio"><i data-lucide="scissors" class="ico"></i>Ouvrir le Studio</button>
+          <button class="btn-ghost" data-page="catalogue"><i data-lucide="layout-grid" class="ico"></i>Catalogue</button>
+        </div>
+      </div>
+
+      <div class="quick-shortcuts">
+        <button class="shortcut-btn" data-page="studio"><div class="shortcut-icon"><i data-lucide="scissors" class="ico"></i></div><strong>Studio</strong><span>Créer une fiche</span></button>
+        <button class="shortcut-btn" data-page="commandes"><div class="shortcut-icon"><i data-lucide="clipboard-list" class="ico"></i></div><strong>Commandes</strong><span>Suivi & statuts</span></button>
+        <button class="shortcut-btn" data-page="clients"><div class="shortcut-icon"><i data-lucide="users" class="ico"></i></div><strong>Clients</strong><span>Fiches & mesures</span></button>
+        <button class="shortcut-btn" data-page="catalogue"><div class="shortcut-icon"><i data-lucide="book-open" class="ico"></i></div><strong>Catalogue</strong><span>Galerie modèles</span></button>
+        <button class="shortcut-btn" id="btnShortcutParams"><div class="shortcut-icon"><i data-lucide="sliders-horizontal" class="ico"></i></div><strong>Paramètres</strong><span>Profil & compte</span></button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <strong style="font-size:17px;">Commandes à suivre</strong>
+            <div style="font-size:12px;color:var(--muted);">Nom, tenue et alerte de délai en un coup d'œil</div>
+          </div>
+          <button class="btn-ghost" data-page="commandes">Tout voir</button>
+        </div>
+        <div class="list-stack" id="recentOrders"></div>
+      </div>
+    </section>
+
+    <!-- STUDIO -->
+    <section class="page" id="page-studio">
+      <div class="card toolbar" style="justify-content:space-between;">
+        <div>
+          <h2 style="font-size:18px;">Studio d'Atelier</h2>
+          <p style="font-size:12px;color:var(--muted);" id="studioModelBanner">Aucun modèle sélectionné</p>
+        </div>
+        <button class="btn-ghost" data-page="catalogue">Catalogue</button>
+      </div>
+
+      <div class="studio-grid">
+        <div class="card">
+          <div class="stage-box" id="studioStage">
+            <img id="studioImg" alt="Modèle" style="display:none;" />
+            <div id="studioEmpty" style="color:#E2E8F0;padding:18px;text-align:center;font-size:13px;">Toucher pour importer depuis la galerie ou ajouter au catalogue.</div>
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:var(--muted);">
+            Origine : <strong id="studioOrigin">—</strong> · Réf : <strong id="studioRef">—</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="stepper">
+            <button class="step-pill active" data-step="1">1. Client</button>
+            <button class="step-pill" data-step="2">2. Confection & Prix</button>
+            <button class="step-pill" data-step="3">3. Mensurations</button>
+          </div>
+
+          <div id="step-1">
+            <div class="chips" style="margin-bottom:10px;">
+              <button class="chip on" id="modeExisting">Client existant</button>
+              <button class="chip" id="modeNew">Nouveau client</button>
+            </div>
+            <div id="existingClientWrap" class="field" style="margin-bottom:10px;">
+              <label>Client pré-enregistré</label>
+              <select class="input" id="studioClientSelect"></select>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>Prénom</label><div class="field-row"><input class="input" id="stPrenom" /><button class="mic-mini" type="button" data-mic="stPrenom" aria-label="Dicter prénom"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Nom</label><div class="field-row"><input class="input" id="stNom" /><button class="mic-mini" type="button" data-mic="stNom" aria-label="Dicter nom"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Téléphone / WhatsApp</label><div class="field-row"><input class="input" id="stTel" placeholder="+221 77..." /><button class="mic-mini" type="button" data-mic="stTel" aria-label="Dicter téléphone"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Adresse</label><input class="input" id="stAdresse" /></div>
+            </div>
+            <div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="btn-primary" id="toStep2">Continuer</button></div>
+          </div>
+
+          <div id="step-2" style="display:none;">
+            <div class="form-grid">
+              <div class="field"><label>Type de vêtement</label><input class="input" id="stType" value="Grand boubou" /></div>
+              <div class="field"><label>Tissu</label><input class="input" id="stTissu" value="Bazin riche" /></div>
+              <div class="field"><label>Prix total (FCFA)</label><input class="input num" type="number" id="stTotal" value="50000" min="0" /></div>
+              <div class="field"><label>Acompte versé (FCFA)</label><input class="input num" type="number" id="stDeposit" value="20000" min="0" /></div>
+              <div class="field"><label>Reste à payer (FCFA)</label><input class="input num" id="stDue" readonly /></div>
+              <div class="field"><label>Date de livraison</label><input class="input" type="date" id="stLivraison" /></div>
+            </div>
+            <div style="margin-top:12px;display:flex;justify-content:space-between;">
+              <button class="btn-ghost" id="backTo1">Retour</button>
+              <button class="btn-primary" id="toStep3">Continuer</button>
+            </div>
+          </div>
+
+          <div id="step-3" style="display:none;">
+            <div class="form-grid">
+              <div class="field"><label>Épaules (cm)</label><div class="field-row"><input class="input num" type="number" id="mEpaules" /><button class="mic-mini" type="button" data-mic-num="mEpaules" aria-label="Dicter épaules"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Poitrine (cm)</label><div class="field-row"><input class="input num" type="number" id="mPoitrine" /><button class="mic-mini" type="button" data-mic-num="mPoitrine" aria-label="Dicter poitrine"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Taille (cm)</label><div class="field-row"><input class="input num" type="number" id="mTaille" /><button class="mic-mini" type="button" data-mic-num="mTaille" aria-label="Dicter taille"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Manche (cm)</label><div class="field-row"><input class="input num" type="number" id="mManche" /><button class="mic-mini" type="button" data-mic-num="mManche" aria-label="Dicter manche"><i data-lucide="mic" class="ico"></i></button></div></div>
+            </div>
+            <div style="margin-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <button class="btn-ghost" id="backTo2">Retour</button>
+              <button class="btn-primary" id="btnSaveOrder">Enregistrer et créer la commande</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMANDES -->
+    <section class="page" id="page-commandes">
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="font-size:18px;">Commandes</h2>
+          <button class="btn-primary" data-page="studio"><i data-lucide="plus" class="ico"></i>Nouvelle commande</button>
+        </div>
+        <div class="chips" id="orderStatusChips"></div>
+      </div>
+      <div class="list-stack" id="ordersList"></div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="page" id="page-clients">
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="font-size:18px;">Clients</h2>
+          <button class="btn-primary" id="btnNewClient"><i data-lucide="user-plus" class="ico"></i>Pré-enregistrer un client</button>
+        </div>
+        <input class="input" id="clientSearch" placeholder="Rechercher nom, prénom, téléphone..." />
+      </div>
+      <div class="list-stack" id="clientsList"></div>
+    </section>
+
+    <!-- CATALOGUE -->
+    <section class="page" id="page-catalogue">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="toolbar" style="justify-content:space-between;">
+          <h2 style="font-size:18px;">Catalogue</h2>
+          <label class="btn-primary" style="cursor:pointer;"><i data-lucide="upload" class="ico"></i>Ajouter modèle<input type="file" accept="image/*" multiple id="catUpload" hidden /></label>
+        </div>
+
+        <div class="morph-bar" id="catMorphBar">
+          <button class="morph-btn" data-morph="Femme"><span>Femme</span><i data-lucide="chevron-down" class="ico"></i></button>
+          <button class="morph-btn" data-morph="Homme"><span>Homme</span><i data-lucide="chevron-down" class="ico"></i></button>
+          <button class="morph-btn" data-morph="Enfant"><span>Enfant</span><i data-lucide="chevron-down" class="ico"></i></button>
+        </div>
+
+        <div class="sub-options-panel" id="catSubPanel" style="display:none;">
+          <div class="sub-options-head">
+            <span id="catSubTitle">Options</span>
+            <button class="btn-ghost" style="padding:3px 9px;font-size:11px;" id="btnResetMorph">Fermer</button>
+          </div>
+          <div class="chips" id="catSubChips"></div>
+        </div>
+
+        <input class="input" id="catSearch" placeholder="Rechercher un modèle, référence..." />
+      </div>
+      <div class="catalog-masonry" id="catalogGrid"></div>
+    </section>
+
+    <!-- PARAMÈTRES -->
+    <section class="page" id="page-parametres">
+      <div class="settings-layout" id="settingsLayout">
+        <div class="card settings-nav" id="settingsNav"></div>
+        <div>
+          <button class="btn-ghost settings-back" id="btnSettingsBack"><i data-lucide="arrow-left" class="ico"></i>Menu</button>
+          <div class="card" id="settingsContent"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="backdrop" id="modalBackdrop"><div class="modal" id="modalBox"></div></div>
+  <section class="print-only" id="printSheet"></section>
+
+  <nav class="bottom-nav no-print">
+    <button class="b-btn active" data-page="accueil"><i data-lucide="home" class="ico"></i><span>Accueil</span></button>
+    <button class="b-btn" data-page="studio"><i data-lucide="scissors" class="ico"></i><span>Studio</span></button>
+    <button class="b-mic" id="btnMobileVoice" type="button" aria-label="Assistant vocal"><i data-lucide="mic" class="ico"></i></button>
+    <button class="b-btn" data-page="clients"><i data-lucide="users" class="ico"></i><span>Clients</span></button>
+    <button class="b-btn" data-page="catalogue"><i data-lucide="book-open" class="ico"></i><span>Catalogue</span></button>
+  </nav>
+
+  <div class="toast" id="toast">
+    <span class="toast-lottie" id="toastLottie" aria-hidden="true"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const STATUSES = ["Toutes", "Nouvelle commande", "Commande validée", "En confection", "Commande terminée", "Livrée", "Annulée"];
+    const MORPH_OPTIONS = {
+      Femme: ["Boubous", "Grands boubous", "Robes", "Ensembles", "Tenues traditionnelles", "Autres modèles"],
+      Homme: ["Grands boubous", "Boubous", "Chemises", "Pantalons", "Costumes", "Tenues traditionnelles", "Autres modèles"],
+      Enfant: ["Ensembles", "Boubous", "Robes", "Chemises", "Tenues traditionnelles", "Autres modèles"]
+    };
+    const PLANS = [
+      { id: "mensuel", name: "Ndèye-Sàñse (Mensuel)", price: 3900, period: "1 mois", maxClients: 150, maxModels: 200 },
+      { id: "trimestriel", name: "Kàddu-Njaboot (Trimestriel)", price: 10500, period: "3 mois", maxClients: 500, maxModels: 600 },
+      { id: "annuel", name: "Màggal-Atelier (Annuel)", price: 38000, period: "12 mois", maxClients: 9999, maxModels: 9999 }
+    ];
+
+    const state = {
+      page: "accueil",
+      orderStatus: "Toutes",
+      catMorph: null,
+      catSub: null,
+      settingsTab: "profil",
+      settingsMobileDetail: false,
+      studioStep: 1,
+      clientMode: "existing",
+      selectedModel: null,
+      plans: JSON.parse(JSON.stringify(PLANS)),
+      atelier: {
+        id: "ATL-SN-01",
+        tailorName: "Mbaye Ba",
+        email: "atelier@smartcouture.sn",
+        passwordHash: "smartcouture",
+        name: "Atelier SmartCouture",
+        phone: "+221 33 820 10 10",
+        whatsapp: "+221 77 500 10 10",
+        region: "Dakar",
+        address: "Sacré-Cœur 3",
+        logoUrl: "",
+        planId: "mensuel",
+        subStatus: "Actif",
+        subRenew: "2027-01-21",
+        invoices: [{ id: "FAC-2026-12", date: "2026-12-01", amount: 3900, status: "Payée" }],
+        waOrderTemplate: `Bonjour {client},\n\nVotre commande a bien été enregistrée auprès de l'atelier {atelier}.\n\nRécapitulatif :\n* Référence : {ref}\n* Modèle : {modele}\n* Date de commande : {date}\n* Livraison prévue : {livraison}\n* Prix total : {total}\n* Acompte versé : {acompte}\n* Reste à payer : {reste}\n\nSuivi en ligne : {suivi}\n\nMerci de faire confiance à {atelier}.`,
+        waDoneTemplate: `Bonjour {client}, votre tenue est prête ! Votre commande auprès de l'atelier {atelier} est terminée.`
+      },
+      clients: [
+        { id: "CL-1", prenom: "Aïcha", nom: "Sarr", tel: "+221 77 510 22 10", adresse: "Mermoz", mesures: { epaules: 40, poitrine: 92, taille: 72, manche: 58 } }
+      ],
+      orders: [
+        {
+          id: "CMD-101", atelierId: "ATL-SN-01", trackingToken: "trk_101_sn", clientId: "CL-1",
+          invoiceNumber: "INV-101", createdAt: "2026-12-10", livraison: "2026-12-28",
+          type: "Grand boubou", tissu: "Bazin riche", statut: "En confection",
+          modelName: "Grand boubou brodé", total: 50000,
+          payments: [{ date: "2026-12-10", amount: 20000, mode: "Wave" }],
+          measurementsSnapshot: { epaules: 40, poitrine: 92, taille: 72, manche: 58 }
+        }
+      ],
+      catalog: [],
+      notifications: [
+        { id: "N-1", date: "2026-12-21", category: "Spéciale", title: "Excellent vendredi !", body: "Que votre atelier soit prospère cette semaine.", read: false, targetPage: "accueil" }
+      ]
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const fold = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const fmtFCFA = (n) => `${(Number(n) || 0).toLocaleString("fr-FR")} FCFA`;
+    const paidSum = (o) => (o.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const dueSum = (o) => Math.max(0, (Number(o.total) || 0) - paidSum(o));
+
+    function formatWhatsAppPhone(raw) {
+      const digits = (raw || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.startsWith("221")) return digits;
+      if (digits.length === 9 && /^[73]/.test(digits)) return "221" + digits;
+      return digits;
+    }
+
+    const WhatsAppService = {
+      buildInvoiceMessage(order, client) {
+        return `FACTURE ${order.invoiceNumber || order.id}\nAtelier : ${state.atelier.name}\nClient : ${client?.prenom || ""} ${client?.nom || ""}\nTenue : ${order.modelName || order.type}\nTotal : ${fmtFCFA(order.total)}\nAcompte : ${fmtFCFA(paidSum(order))}\nReste à payer : ${fmtFCFA(dueSum(order))}`;
+      },
+      openClickToChat(phone, text) {
+        const intl = formatWhatsAppPhone(phone);
+        if (!intl) { toast("Numéro client manquant"); return; }
+        window.open(`https://wa.me/${intl}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      }
+    };
+
+    const FALLBACK_SVG = {
+      home: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
+      scissors: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>',
+      'clipboard-list': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>',
+      users: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      'book-open': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+      search: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+      bell: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+      plus: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>',
+      mic: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>',
+      'chevron-right': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m9 18 6-6-6-6"/></svg>',
+      'chevron-down': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>',
+      'arrow-left': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 19-7-7 7-7M19 12H5"/></svg>',
+      'user-plus': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>',
+      upload: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      'sliders-horizontal': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/></svg>',
+      'layout-grid': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      x: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+      'log-out': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+      'more-horizontal': '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+      send: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>'
+    };
+
+    function refreshIcons() {
+      if (window.lucide?.createIcons) {
+        try { window.lucide.createIcons(); } catch (_) {}
+      }
+      document.querySelectorAll("i[data-lucide]").forEach((el) => {
+        if (el.tagName === "I" && !el.querySelector("svg")) {
+          const name = el.getAttribute("data-lucide");
+          if (FALLBACK_SVG[name]) el.outerHTML = FALLBACK_SVG[name];
+        }
+      });
+    }
+
+    let lottieInstance = null;
+    function toast(msg) {
+      const t = $("#toast"), txt = $("#toastText"), lot = $("#toastLottie");
+      txt.textContent = msg;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (window.lottie && !reduced) {
+        lot.style.display = "inline-block";
+        if (!lottieInstance) {
+          lottieInstance = window.lottie.loadAnimation({
+            container: lot, renderer: "svg", loop: false, autoplay: true,
+            animationData: { v: "5.7.4", fr: 30, ip: 0, op: 24, w: 24, h: 24, layers: [{ ty: 4, nm: "check", sr: 1, ks: { o: { a: 0, k: 100 } }, shapes: [{ ty: "sh", ks: { a: 0, k: { c: false, v: [[5, 13], [10, 18], [19, 7]] } } }, { ty: "st", c: { a: 0, k: [1, 1, 1, 1] }, w: 2.5, lc: 2, lj: 2 }, { ty: "tm", s: { a: 0, k: 0 }, e: { a: 1, k: [{ t: 0, s: [0] }, { t: 18, s: [100] }] } }] }] }
+          });
+        } else { lottieInstance.goToAndPlay(0, true); }
+      } else { lot.style.display = "none"; }
+      t.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    let activeRec = null;
+    function startVoiceDictation(targetBtn, onTranscript) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast("Dictée vocale non supportée sur ce navigateur"); return; }
+      if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; }
+      const rec = new SR();
+      rec.lang = "fr-FR"; rec.interimResults = false; rec.maxAlternatives = 1;
+      activeRec = rec;
+      targetBtn?.classList.add("on");
+      toast("Écoute en cours...");
+      rec.onresult = (ev) => { const tr = ev.results?.[0]?.[0]?.transcript || ""; onTranscript(tr.trim()); };
+      rec.onerror = (ev) => toast(ev.error === "not-allowed" ? "Autorisez le micro dans le navigateur" : "Micro indisponible");
+      rec.onend = () => { targetBtn?.classList.remove("on"); if (activeRec === rec) activeRec = null; };
+      try { rec.start(); } catch (_) { targetBtn?.classList.remove("on"); toast("Impossible d'activer le micro"); }
+    }
+
+    function bindMicrophones() {
+      document.querySelectorAll("[data-mic]").forEach((btn) => {
+        btn.onclick = () => startVoiceDictation(btn, (text) => { const inp = $(`#${btn.dataset.mic}`); if (inp) { inp.value = text; inp.dispatchEvent(new Event("input")); } });
+      });
+      document.querySelectorAll("[data-mic-num]").forEach((btn) => {
+        btn.onclick = () => startVoiceDictation(btn, (text) => { const m = text.replace(",", ".").match(/\d+(\.\d+)?/); const inp = $(`#${btn.dataset.micNum}`); if (inp && m) { inp.value = m[0]; inp.dispatchEvent(new Event("input")); } else toast("Aucun chiffre détecté"); });
+      });
+      $("#btnMobileVoice").onclick = () => {
+        const btn = $("#btnMobileVoice");
+        startVoiceDictation(btn, (text) => {
+          const q = fold(text);
+          if (q.includes("client")) navigate("clients");
+          else if (q.includes("catalogue") || q.includes("model")) navigate("catalogue");
+          else if (q.includes("commande")) navigate("commandes");
+          else if (q.includes("studio")) navigate("studio");
+          else { $("#globalSearchInput").value = text; toast(`Recherche : ${text}`); }
+        });
+      };
+    }
+
+    function pushNotif(category, title, body, targetPage = "commandes") {
+      state.notifications.unshift({ id: `N-${Date.now()}`, date: new Date().toISOString().slice(0, 10), category, title, body, read: false, targetPage });
+      saveState(); renderBell();
+    }
+
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("SmartCoutureMediaDB", 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("catalog")) req.result.createObjectStore("catalog", { keyPath: "id" }); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveCatalogDB(items) {
+      try { const db = await openMediaDB(); const st = db.transaction("catalog", "readwrite").objectStore("catalog"); items.forEach(it => st.put(it)); } catch (_) {}
+    }
+    async function loadCatalogDB() {
+      try { const db = await openMediaDB(); return await new Promise(r => { const q = db.transaction("catalog", "readonly").objectStore("catalog").getAll(); q.onsuccess = () => r(q.result || []); }); } catch (_) { return []; }
+    }
+
+    function saveState() {
+      try { localStorage.setItem("smartcouture_v5_state", JSON.stringify({ atelier: state.atelier, clients: state.clients, orders: state.orders, notifications: state.notifications, plans: state.plans })); } catch (_) {}
+    }
+    function hydrateState() {
+      try {
+        const raw = localStorage.getItem("smartcouture_v5_state") || localStorage.getItem("smartcouture_v4_state");
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        Object.assign(state.atelier, p.atelier || {});
+        if (p.clients?.length) state.clients = p.clients;
+        if (p.orders?.length) state.orders = p.orders;
+        if (p.notifications) state.notifications = p.notifications;
+        if (p.plans?.length) state.plans = p.plans;
+      } catch (_) {}
+    }
+
+    function renderProfile() {
+      const plan = state.plans.find(x => x.id === state.atelier.planId) || state.plans[0];
+      const initials = (state.atelier.name || "AT").slice(0, 2).toUpperCase();
+      const avatarHtml = state.atelier.logoUrl ? `<img src="${state.atelier.logoUrl}" alt="Logo" />` : initials;
+      $("#topAvatar").innerHTML = avatarHtml;
+      $("#drawerAvatar").innerHTML = avatarHtml;
+      $("#bannerLogo").innerHTML = avatarHtml;
+      $("#topAtelierName").textContent = state.atelier.name;
+      $("#topSubLine").textContent = `SmartCouture · ${state.atelier.subStatus}`;
+      $("#drawerAtelierName").textContent = state.atelier.name;
+      $("#drawerTailorName").textContent = `${state.atelier.tailorName} · ${state.atelier.whatsapp}`;
+      $("#drawerPlanLine").textContent = `${plan.name} · ${state.atelier.subStatus}`;
+    }
+
+    function renderBell() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      const b = $("#bellCount");
+      b.textContent = String(unread);
+      b.style.display = unread ? "grid" : "none";
+    }
+
+    function toggleNotifPanel() {
+      const p = $("#notifPanel");
+      const open = !p.classList.contains("open");
+      p.classList.toggle("open", open);
+      if (!open) return;
+      p.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Notifications</strong><button class="btn-ghost" style="padding:4px 8px;font-size:11px;" id="btnMarkAllRead">Tout marquer lu</button></div><div class="list-stack">${state.notifications.map(n => `<div class="row-card" style="background:${n.read ? "#fff" : "var(--blue-soft)"};cursor:pointer;" data-nid="${n.id}"><div><span class="badge">${n.category}</span> <strong style="font-size:13px;">${n.title}</strong><div style="font-size:12px;color:var(--muted);">${n.body}</div></div><span style="font-size:11px;color:var(--muted);">${n.date}</span></div>`).join("") || `<div style="font-size:12px;color:var(--muted);">Aucune notification.</div>`}</div>`;
+      $("#btnMarkAllRead").onclick = () => { state.notifications.forEach(n => n.read = true); saveState(); renderBell(); toggleNotifPanel(); toggleNotifPanel(); };
+      p.querySelectorAll("[data-nid]").forEach(el => el.onclick = () => { const n = state.notifications.find(x => x.id === el.dataset.nid); if (n) { n.read = true; saveState(); renderBell(); p.classList.remove("open"); navigate(n.targetPage || "accueil"); } });
+    }
+
+    function getOrderAlert(o) {
+      if (o.statut === "Livrée") return { cls: "ok", top: "Livré", main: "OK" };
+      if (o.statut === "Commande terminée") return { cls: "ready", top: "Prêt", main: "À retirer" };
+      if (!o.livraison) return { cls: "ok", top: "En cours", main: "—" };
+      const today = new Date().toISOString().slice(0, 10);
+      const diffDays = Math.round((new Date(o.livraison + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+      if (diffDays < 0) return { cls: "late", top: "Retard", main: `${Math.abs(diffDays)}j` };
+      if (diffDays <= 3) return { cls: "soon", top: "Alerte", main: `J-${diffDays}` };
+      return { cls: "ok", top: "Délai", main: `${diffDays}j` };
+    }
+
+    function navigate(page) {
+      state.page = page;
+      if (page === "parametres") state.settingsMobileDetail = false;
+      document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+      document.querySelectorAll(".b-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+      renderAll();
+    }
+
+    function openSettingsTab(tabKey) {
+      state.settingsTab = tabKey;
+      state.settingsMobileDetail = true;
+      $("#drawerBackdrop").classList.remove("open");
+      $("#accountDrawer").classList.remove("open");
+      navigate("parametres");
+      renderSettings();
+    }
+
+    function renderHome() {
+      const plan = state.plans.find(x => x.id === state.atelier.planId) || state.plans[0];
+      $("#homeGreeting").textContent = new Date().getHours() < 18 ? "Bonjour, bienvenue" : "Bonsoir, bienvenue";
+      $("#homeTitle").textContent = (state.atelier.name || "ATELIER SMARTCOUTURE").toUpperCase();
+      $("#homeVoiceover").textContent = `« Voix off : ${state.atelier.tailorName} — chaque commande compte, chaque détail brille. »`;
+      $("#homeMeta").textContent = `${state.atelier.region} · WhatsApp ${state.atelier.whatsapp} · ${plan.name}`;
+
+      const latest = state.orders.slice(0, 8);
+      $("#recentOrders").innerHTML = latest.map(o => {
+        const c = state.clients.find(x => x.id === o.clientId);
+        const clientLabel = c ? `${c.prenom} ${c.nom}`.trim() : "Client";
+        const garment = o.modelName || o.type || "Tenue";
+        const al = getOrderAlert(o);
+        return `
+          <div class="order-alert-row" style="cursor:pointer;" data-open-order="${o.id}">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:17px;font-weight:800;line-height:1.2;">${clientLabel}</div>
+              <div style="font-size:14px;color:var(--muted);margin-top:3px;">${garment} · ${o.statut}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Reste : <strong class="num">${fmtFCFA(dueSum(o))}</strong>${o.livraison ? ` · ${o.livraison}` : ""}</div>
+            </div>
+            <div class="alert-orb ${al.cls}"><small>${al.top}</small><strong>${al.main}</strong></div>
+          </div>`;
+      }).join("") || `<div style="font-size:13px;color:var(--muted);">Aucune commande enregistrée.</div>`;
+      $("#recentOrders").querySelectorAll("[data-open-order]").forEach(r => r.onclick = () => openOrderModal(r.dataset.openOrder));
+    }
+
+    function openPreRegisterClientModal() {
+      const box = $("#modalBox");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Pré-enregistrer un client</h3>
+          <button class="btn-ghost" id="mClose"><i data-lucide="x" class="ico"></i></button>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Prénom</label><div class="field-row"><input class="input" id="prePrenom" /><button class="mic-mini" type="button" data-pre-mic="prePrenom"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Nom</label><div class="field-row"><input class="input" id="preNom" /><button class="mic-mini" type="button" data-pre-mic="preNom"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Téléphone / WhatsApp</label><input class="input" id="preTel" placeholder="+221 77..." /></div>
+          <div class="field"><label>Adresse</label><input class="input" id="preAdresse" /></div>
+          <div class="field"><label>Épaules (cm)</label><input class="input num" type="number" id="preEpaules" /></div>
+          <div class="field"><label>Poitrine (cm)</label><input class="input num" type="number" id="prePoitrine" /></div>
+          <div class="field"><label>Taille (cm)</label><input class="input num" type="number" id="preTaille" /></div>
+          <div class="field"><label>Manche (cm)</label><input class="input num" type="number" id="preManche" /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button class="btn-ghost" id="preCancel">Annuler</button>
+          <button class="btn-primary" id="preSave">Enregistrer le client</button>
+        </div>`;
+      $("#modalBackdrop").classList.add("open"); refreshIcons();
+      $("#mClose").onclick = $("#preCancel").onclick = () => $("#modalBackdrop").classList.remove("open");
+      box.querySelectorAll("[data-pre-mic]").forEach((btn) => { btn.onclick = () => startVoiceDictation(btn, (txt) => { $(`#${btn.dataset.preMic}`).value = txt; }); });
+      $("#preSave").onclick = () => {
+        const prenom = ($("#prePrenom").value || "").trim(), nom = ($("#preNom").value || "").trim();
+        if (!prenom || !nom) { toast("Prénom et nom requis"); return; }
+        state.clients.unshift({
+          id: `CL-${Date.now()}`, prenom, nom,
+          tel: ($("#preTel").value || "").trim(), adresse: ($("#preAdresse").value || "").trim(),
+          mesures: { epaules: Number($("#preEpaules").value) || 0, poitrine: Number($("#prePoitrine").value) || 0, taille: Number($("#preTaille").value) || 0, manche: Number($("#preManche").value) || 0 }
+        });
+        saveState(); $("#modalBackdrop").classList.remove("open"); renderAll(); toast("Client pré-enregistré");
+      };
+    }
+
+    function openCatalogLightbox(modelId) {
+      const m = state.catalog.find(x => x.id === modelId); if (!m) return;
+      const gallery = Array.isArray(m.photos) && m.photos.length ? m.photos : [m.photoUrl].filter(Boolean);
+      let activeIdx = 0;
+      const box = $("#modalBox");
+      function draw() {
+        const src = gallery[activeIdx] || "";
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div><h3>${m.name}</h3><div style="font-size:12px;color:var(--muted);">${m.morph || "Femme"} · ${m.category || "Autres modèles"} · ${m.ref || m.id}</div></div>
+            <button class="btn-ghost" id="mClose"><i data-lucide="x" class="ico"></i></button>
+          </div>
+          ${src ? `<img src="${src}" alt="${m.name}" style="width:100%;max-height:420px;object-fit:contain;border-radius:14px;background:var(--surface);" />` : ""}
+          ${gallery.length > 1 ? `<div class="lightbox-thumbs">${gallery.map((g, i) => `<img src="${g}" class="${i === activeIdx ? "active" : ""}" data-thumb="${i}" />`).join("")}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-primary" id="btnUseModel"><i data-lucide="scissors" class="ico"></i>Utiliser ce modèle</button><button class="btn-ghost" id="btnCloseLight">Fermer</button></div>`;
+        refreshIcons();
+        $("#mClose").onclick = $("#btnCloseLight").onclick = () => $("#modalBackdrop").classList.remove("open");
+        $("#btnUseModel").onclick = () => { state.selectedModel = { ...m, photoUrl: src }; $("#modalBackdrop").classList.remove("open"); navigate("studio"); };
+        box.querySelectorAll("[data-thumb]").forEach(t => t.onclick = () => { activeIdx = Number(t.dataset.thumb); draw(); });
+      }
+      draw();
+      $("#modalBackdrop").classList.add("open");
+    }
+
+    function openOrderModal(orderId, showWaPrompt = false) {
+      const o = state.orders.find(x => x.id === orderId); if (!o) return;
+      const c = state.clients.find(x => x.id === o.clientId) || {};
+      const modelPhoto = o.modelPhotoUrl || state.catalog.find(m => m.name === o.modelName)?.photoUrl || state.atelier.logoUrl || "";
+      const ms = o.measurementsSnapshot || {};
+      const box = $("#modalBox");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>${c.prenom || ""} ${c.nom || ""} · ${o.type}</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-ghost" id="btnPrintInvoice">Facture</button>
+            <button class="btn-ghost" id="btnPrintTech">Fiche technique</button>
+            <button class="btn-ghost" id="mClose"><i data-lucide="x" class="ico"></i></button>
+          </div>
+        </div>
+        ${showWaPrompt ? `<div class="badge">Commande enregistrée. Vous pouvez envoyer la facture sur WhatsApp.</div>` : ""}
+
+        <div class="order-visual-hero">
+          ${modelPhoto ? `<img src="${modelPhoto}" alt="${o.modelName || o.type}" class="order-model-thumb" />` : `<div class="order-model-thumb" style="display:grid;place-items:center;color:#fff;font-size:11px;">Modèle</div>`}
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+            <strong>Informations</strong>
+            <div><strong>Tailleur :</strong> ${state.atelier.tailorName} · ${state.atelier.name}</div>
+            <div><strong>Client :</strong> ${c.prenom || ""} ${c.nom || ""} · ${c.tel || ""}</div>
+            <div><strong>Total :</strong> ${fmtFCFA(o.total)} · <strong>Reste :</strong> ${fmtFCFA(dueSum(o))}</div>
+          </div>
+        </div>
+
+        <div class="measures-squares">
+          <div class="measure-square"><span>Épaules</span><strong>${ms.epaules || "—"} cm</strong></div>
+          <div class="measure-square"><span>Poitrine</span><strong>${ms.poitrine || "—"} cm</strong></div>
+          <div class="measure-square"><span>Taille</span><strong>${ms.taille || "—"} cm</strong></div>
+          <div class="measure-square"><span>Manche</span><strong>${ms.manche || "—"} cm</strong></div>
+        </div>
+
+        <div class="field"><label>Statut de fabrication</label><select class="input" id="mStatus">${STATUSES.filter(s => s !== "Toutes").map(s => `<option ${s === o.statut ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-wa" id="btnWaInvoice"><i data-lucide="send" class="ico"></i>Envoyer la facture sur WhatsApp</button>
+          <button class="btn-ghost" id="btnCopyTrack">Copier lien suivi</button>
+        </div>`;
+      $("#modalBackdrop").classList.add("open"); refreshIcons();
+      $("#mClose").onclick = () => $("#modalBackdrop").classList.remove("open");
+      $("#btnWaInvoice").onclick = () => WhatsAppService.openClickToChat(c.tel, WhatsAppService.buildInvoiceMessage(o, c));
+      $("#btnCopyTrack").onclick = () => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#suivi=${encodeURIComponent(o.trackingToken)}`); toast("Lien de suivi copié"); };
+      $("#mStatus").onchange = (e) => { o.statut = e.target.value; pushNotif("Commandes", `${o.id} — ${o.statut}`, `Statut mis à jour pour ${c.prenom || ""} ${c.nom || ""}.`, "commandes"); renderAll(); openOrderModal(o.id, false); };
+      $("#btnPrintInvoice").onclick = () => printDoc(o, c, false);
+      $("#btnPrintTech").onclick = () => printDoc(o, c, true);
+    }
+
+    function printDoc(o, c, isTech) {
+      const mRows = Object.entries(o.measurementsSnapshot || {}).map(([k, v]) => `<tr><td>${k}</td><td>${v} cm</td></tr>`).join("");
+      $("#printSheet").innerHTML = `<div class="a4-head"><div><strong>${state.atelier.name}</strong><div>${state.atelier.address} · ${state.atelier.phone}</div></div><div style="text-align:right;"><strong>${isTech ? "FICHE TECHNIQUE" : "FACTURE CLIENT"}</strong><div>${isTech ? o.id : o.invoiceNumber} · ${o.createdAt}</div></div></div><div class="a4-grid"><div class="a4-box"><strong>Client</strong><div>${c.prenom || ""} ${c.nom || ""}</div><div>${c.tel || ""} · ${c.adresse || ""}</div></div><div class="a4-box"><strong>Finances</strong><div>Total : ${fmtFCFA(o.total)}</div><div>Acompte : ${fmtFCFA(paidSum(o))}</div><div><strong>Reste : ${fmtFCFA(dueSum(o))}</strong></div></div></div>${isTech ? `<table><thead><tr><th>Mensuration</th><th>Valeur</th></tr></thead><tbody>${mRows}</tbody></table>` : `<p>Merci pour votre confiance — ${state.atelier.name}.</p>`}`;
+      window.print();
+    }
+
+    function renderSettings() {
+      const tabs = [
+        ["profil", "Mon profil & photo"],
+        ["securite", "Sécurité et mot de passe"],
+        ["abonnement", "Mon abonnement"],
+        ["aide", "Aide & FAQ"]
+      ];
+      $("#settingsLayout").classList.toggle("viewing-detail", state.settingsMobileDetail);
+      $("#settingsNav").innerHTML = tabs.map(([k, l]) => `<button class="settings-item ${state.settingsTab === k ? "active" : ""}" data-st="${k}"><span>${l}</span><i data-lucide="chevron-right" class="ico"></i></button>`).join("");
+      $("#settingsNav").querySelectorAll("button").forEach(b => b.onclick = () => openSettingsTab(b.dataset.st));
+
+      const el = $("#settingsContent");
+      if (state.settingsTab === "securite") {
+        el.innerHTML = `
+          <h3 style="margin-bottom:10px;">Sécurité et mot de passe</h3>
+          <div class="form-grid">
+            <div class="field"><label>Email du compte</label><input class="input" type="email" id="secEmail" value="${state.atelier.email}" /></div>
+            <div class="field"><label>Nouveau mot de passe</label><input class="input" type="password" id="secPass" placeholder="••••••••" /></div>
+            <div class="field"><label>Confirmer le mot de passe</label><input class="input" type="password" id="secPassConfirm" placeholder="••••••••" /></div>
+          </div>
+          <button class="btn-primary" style="margin-top:12px;" id="secSave">Mettre à jour la sécurité</button>`;
+        $("#secSave").onclick = () => {
+          const email = ($("#secEmail").value || "").trim();
+          const p1 = $("#secPass").value || "";
+          const p2 = $("#secPassConfirm").value || "";
+          if (!email) { toast("Email requis"); return; }
+          if (p1 && p1 !== p2) { toast("Les mots de passe ne correspondent pas"); return; }
+          state.atelier.email = email;
+          if (p1) state.atelier.passwordHash = p1;
+          saveState(); toast("Sécurité mise à jour");
+        };
+      } else if (state.settingsTab === "abonnement") {
+        el.innerHTML = `
+          <h3 style="margin-bottom:10px;">Mon abonnement</h3>
+          <div class="form-grid">${state.plans.map(p => `<div class="card" style="background:var(--surface);"><strong>${p.name}</strong><div style="font-size:18px;font-weight:700;margin:6px 0;">${fmtFCFA(p.price)} / ${p.period}</div><div style="font-size:12px;color:var(--muted);">Max ${p.maxClients} clients · ${p.maxModels} modèles</div><button class="${state.atelier.planId === p.id ? "btn-ghost" : "btn-primary"}" style="margin-top:10px;" data-plan="${p.id}">${state.atelier.planId === p.id ? "Formule active" : "Choisir"}</button></div>`).join("")}</div>
+          <h4 style="margin:14px 0 8px;">Factures d'abonnement</h4>
+          <div class="list-stack">${state.atelier.invoices.map(f => `<div class="row-card"><span>${f.id} · ${f.date}</span><strong>${fmtFCFA(f.amount)}</strong><span class="badge">${f.status}</span></div>`).join("")}</div>`;
+        el.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => { state.atelier.planId = b.dataset.plan; pushNotif("Abonnement", "Formule mise à jour", `Nouvelle formule : ${b.dataset.plan}`, "parametres"); saveState(); renderProfile(); renderSettings(); });
+      } else if (state.settingsTab === "aide") {
+        el.innerHTML = `
+          <h3 style="margin-bottom:10px;">Aide & FAQ</h3>
+          <div class="list-stack">
+            <div class="row-card"><div><strong>Pré-enregistrer un client</strong><div style="font-size:12px;color:var(--muted);">Dans Clients, cliquez sur « Pré-enregistrer un client » puis sélectionnez-le dans le Studio.</div></div></div>
+            <div class="row-card"><div><strong>Alertes de délai</strong><div style="font-size:12px;color:var(--muted);">Les pastilles sur l'Accueil signalent les retards et échéances proches (J-3 à J-0).</div></div></div>
+            <div class="row-card"><div><strong>Microphone sur mobile</strong><div style="font-size:12px;color:var(--muted);">Utilisez HTTPS ou localhost pour autoriser la dictée vocale sur iPhone.</div></div></div>
+          </div>`;
+      } else {
+        el.innerHTML = `
+          <h3>Mon profil & photo</h3>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="field"><label>Nom de l'atelier</label><input class="input" id="sName" value="${state.atelier.name}" /></div>
+            <div class="field"><label>Tailleur responsable</label><input class="input" id="sTailor" value="${state.atelier.tailorName}" /></div>
+            <div class="field"><label>Numéro WhatsApp (+221...)</label><input class="input" id="sWa" value="${state.atelier.whatsapp}" /></div>
+            <div class="field"><label>Adresse</label><input class="input" id="sAddr" value="${state.atelier.address}" /></div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label>Photo / Logo</label><input type="file" accept="image/*" id="sLogo" /></div>
+          <button class="btn-primary" style="margin-top:12px;" id="sSave">Enregistrer</button>`;
+        $("#sLogo").onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { state.atelier.logoUrl = fr.result; renderProfile(); }; fr.readAsDataURL(f); };
+        $("#sSave").onclick = () => { state.atelier.name = $("#sName").value.trim() || state.atelier.name; state.atelier.tailorName = $("#sTailor").value.trim(); state.atelier.whatsapp = $("#sWa").value.trim(); state.atelier.address = $("#sAddr").value.trim(); saveState(); renderProfile(); renderHome(); toast("Profil enregistré"); };
+      }
+      refreshIcons();
+    }
+
+    function renderAll() {
+      renderProfile(); renderBell(); renderHome();
+
+      $("#orderStatusChips").innerHTML = STATUSES.map(s => `<button class="chip ${state.orderStatus === s ? "on" : ""}" data-os="${s}">${s}</button>`).join("");
+      $("#orderStatusChips").querySelectorAll("button").forEach(b => b.onclick = () => { state.orderStatus = b.dataset.os; renderAll(); });
+      const orders = state.orders.filter(o => state.orderStatus === "Toutes" || o.statut === state.orderStatus);
+      $("#ordersList").innerHTML = orders.map(o => {
+        const c = state.clients.find(x => x.id === o.clientId);
+        const al = getOrderAlert(o);
+        return `<div class="order-alert-row" style="cursor:pointer;" data-open-order="${o.id}"><div><div style="font-size:16px;font-weight:800;">${c ? `${c.prenom} ${c.nom}` : "Client"} · ${o.type}</div><div style="font-size:12px;color:var(--muted);">${o.statut} · Reste : <strong class="num">${fmtFCFA(dueSum(o))}</strong></div></div><div class="alert-orb ${al.cls}"><small>${al.top}</small><strong>${al.main}</strong></div></div>`;
+      }).join("");
+      $("#ordersList").querySelectorAll("[data-open-order]").forEach(r => r.onclick = () => openOrderModal(r.dataset.openOrder));
+
+      const cq = fold($("#clientSearch").value || "");
+      $("#clientsList").innerHTML = state.clients.filter(c => !cq || fold(`${c.prenom} ${c.nom} ${c.tel}`).includes(cq)).map(c => `<div class="row-card"><div><strong>${c.prenom} ${c.nom}</strong> · ${c.tel || "Sans numéro"}<div style="font-size:12px;color:var(--muted);">${c.adresse || "Pré-enregistré"}</div></div><button class="btn-ghost" data-use-c="${c.id}">Commander</button></div>`).join("");
+      $("#clientsList").querySelectorAll("[data-use-c]").forEach(b => b.onclick = () => {
+        state.clientMode = "existing"; navigate("studio"); $("#modeExisting").click(); $("#studioClientSelect").value = b.dataset.useC;
+        const c = state.clients.find(x => x.id === b.dataset.useC);
+        if (c) {
+          $("#stPrenom").value = c.prenom || ""; $("#stNom").value = c.nom || ""; $("#stTel").value = c.tel || ""; $("#stAdresse").value = c.adresse || "";
+          $("#mEpaules").value = c.mesures?.epaules || ""; $("#mPoitrine").value = c.mesures?.poitrine || ""; $("#mTaille").value = c.mesures?.taille || ""; $("#mManche").value = c.mesures?.manche || "";
+        }
+      });
+
+      document.querySelectorAll("#catMorphBar .morph-btn").forEach(b => b.classList.toggle("active", b.dataset.morph === state.catMorph));
+      const subPanel = $("#catSubPanel");
+      if (state.catMorph && MORPH_OPTIONS[state.catMorph]) {
+        subPanel.style.display = "flex";
+        $("#catSubTitle").textContent = `Options ${state.catMorph}`;
+        $("#catSubChips").innerHTML = MORPH_OPTIONS[state.catMorph].map(s => `<button class="chip ${state.catSub === s ? "on" : ""}" data-cs="${s}">${s}</button>`).join("");
+        $("#catSubChips").querySelectorAll("button").forEach(b => b.onclick = () => { state.catSub = state.catSub === b.dataset.cs ? null : b.dataset.cs; renderAll(); });
+      } else { subPanel.style.display = "none"; }
+
+      const catQ = fold($("#catSearch").value || "");
+      const pins = state.catalog.filter(m => (!state.catMorph || (m.morph || "Femme") === state.catMorph) && (!state.catSub || (m.category || "Autres modèles") === state.catSub) && (!catQ || fold(`${m.name} ${m.ref || ""} ${m.category || ""} ${m.morph || ""}`).includes(catQ)));
+      $("#catalogGrid").innerHTML = pins.length ? pins.map(m => {
+        const cover = (Array.isArray(m.photos) && m.photos[0]) || m.photoUrl || "";
+        return `<article class="pin-card"><div class="pin-media" data-open-pin="${m.id}">${cover ? `<img src="${cover}" alt="${m.name}" loading="lazy" />` : `<div style="height:200px;display:grid;place-items:center;color:var(--muted);font-size:12px;">Image indisponible</div>`}<button class="pin-more" data-open-pin="${m.id}" aria-label="Voir le modèle"><i data-lucide="more-horizontal" class="ico"></i></button></div><div class="pin-meta"><div class="pin-title">${m.name}</div><div class="pin-sub"><span class="badge">${m.morph || "Femme"}</span><span>${m.category || "Autres modèles"}</span></div><button class="btn-primary" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;" data-use-m="${m.id}">Utiliser ce modèle</button></div></article>`;
+      }).join("") : `<div class="card" style="color:var(--muted);">${state.catMorph ? `Aucun modèle pour ${state.catMorph}${state.catSub ? ` · ${state.catSub}` : ""}.` : "Sélectionnez Femme, Homme ou Enfant pour explorer ses options."}</div>`;
+      $("#catalogGrid").querySelectorAll("[data-open-pin]").forEach(el => el.onclick = (e) => { e.stopPropagation(); openCatalogLightbox(el.dataset.openPin); });
+      $("#catalogGrid").querySelectorAll("[data-use-m]").forEach(b => b.onclick = () => { const m = state.catalog.find(x => x.id === b.dataset.useM); if (m) { state.selectedModel = m; navigate("studio"); } });
+
+      $("#studioClientSelect").innerHTML = state.clients.map(c => `<option value="${c.id}">${c.prenom} ${c.nom} (${c.tel || "sans tél"})</option>`).join("");
+      $("#stDue").value = fmtFCFA(Math.max(0, (Number($("#stTotal").value) || 0) - (Number($("#stDeposit").value) || 0)));
+      const img = $("#studioImg");
+      if (state.selectedModel?.photoUrl) { img.src = state.selectedModel.photoUrl; img.style.display = "block"; $("#studioEmpty").style.display = "none"; $("#studioModelBanner").textContent = state.selectedModel.name; $("#studioOrigin").textContent = state.selectedModel.origin || "catalogue"; $("#studioRef").textContent = state.selectedModel.ref || state.selectedModel.id; }
+      if (state.page === "parametres") renderSettings();
+      bindMicrophones();
+      refreshIcons();
+    }
+
+    function checkPublicTracking() {
+      const m = location.hash.match(/^#suivi=(.+)$/);
+      if (!m) return false;
+      const o = state.orders.find(x => x.trackingToken === decodeURIComponent(m[1])) || state.orders[0];
+      const steps = ["Commande reçue", "Commande validée", "En confection", "Commande terminée", "Livrée"];
+      const idx = Math.max(0, steps.findIndex(s => fold(o.statut).includes(fold(s).split(" ")[0])));
+      $("#clientTrackingView").style.display = "block";
+      $("#appTopbar").style.display = "none"; $("#appMain").style.display = "none"; document.querySelector(".bottom-nav").style.display = "none";
+      $("#clientTrackingView").innerHTML = `<div class="tracking-shell"><h2>${state.atelier.name}</h2><p style="font-size:13px;color:var(--muted);">Suivi ${o.id} · <strong>${o.statut}</strong></p><div style="margin-top:10px;font-size:13px;">Modèle : <strong>${o.modelName || o.type}</strong> · Total : ${fmtFCFA(o.total)} · Reste : <strong>${fmtFCFA(dueSum(o))}</strong></div><div class="step-track">${steps.map((s, i) => `<div class="step-row ${i <= idx ? "done" : ""}">${i + 1}. ${s}</div>`).join("")}</div><button class="btn-ghost" style="margin-top:14px;" onclick="location.hash='';location.reload();">Retour atelier</button></div>`;
+      return true;
+    }
+
+    document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => navigate(b.dataset.page));
+    document.querySelectorAll("#catMorphBar .morph-btn").forEach(b => b.onclick = () => { const next = b.dataset.morph; state.catMorph = state.catMorph === next ? null : next; state.catSub = null; renderAll(); });
+    $("#btnResetMorph").onclick = () => { state.catMorph = null; state.catSub = null; renderAll(); };
+    $("#btnSettingsBack").onclick = () => { state.settingsMobileDetail = false; renderSettings(); };
+    $("#btnShortcutParams").onclick = () => { state.settingsTab = "profil"; state.settingsMobileDetail = false; navigate("parametres"); };
+    $("#btnQuickOrder").onclick = () => navigate("studio");
+    $("#btnProfileMenu").onclick = () => { $("#drawerBackdrop").classList.add("open"); $("#accountDrawer").classList.add("open"); };
+    $("#btnCloseDrawer").onclick = $("#drawerBackdrop").onclick = () => { $("#drawerBackdrop").classList.remove("open"); $("#accountDrawer").classList.remove("open"); };
+    document.querySelectorAll("[data-settings-tab]").forEach(b => b.onclick = () => openSettingsTab(b.dataset.settingsTab));
+    $("#btnLogout").onclick = () => { $("#drawerBackdrop").click(); toast("Session fermée localement"); };
+    $("#btnBell").onclick = (e) => { e.stopPropagation(); toggleNotifPanel(); };
+    document.addEventListener("click", (e) => { if (!e.target.closest("#notifPanel") && !e.target.closest("#btnBell")) $("#notifPanel").classList.remove("open"); });
+
+    $("#modeExisting").onclick = () => { state.clientMode = "existing"; $("#existingClientWrap").style.display = "flex"; $("#modeExisting").classList.add("on"); $("#modeNew").classList.remove("on"); };
+    $("#modeNew").onclick = () => { state.clientMode = "new"; $("#existingClientWrap").style.display = "none"; $("#modeNew").classList.add("on"); $("#modeExisting").classList.remove("on"); ["stPrenom","stNom","stTel","stAdresse"].forEach(id => $(`#${id}`).value = ""); };
+    $("#toStep2").onclick = () => { $("#step-1").style.display = "none"; $("#step-2").style.display = "block"; document.querySelectorAll(".step-pill")[1].classList.add("active"); };
+    $("#backTo1").onclick = () => { $("#step-2").style.display = "none"; $("#step-1").style.display = "block"; };
+    $("#toStep3").onclick = () => { $("#step-2").style.display = "none"; $("#step-3").style.display = "block"; };
+    $("#backTo2").onclick = () => { $("#step-3").style.display = "none"; $("#step-2").style.display = "block"; };
+    ["stTotal","stDeposit"].forEach(id => $(`#${id}`).oninput = () => $("#stDue").value = fmtFCFA(Math.max(0, (Number($("#stTotal").value) || 0) - (Number($("#stDeposit").value) || 0))));
+
+    $("#studioStage").onclick = () => {
+      $("#modalBox").innerHTML = `<h3>Importer un modèle</h3><button class="btn-primary" id="pCmd">Commande uniquement</button><button class="btn-ghost" id="pCat">Ajouter au catalogue</button><input type="file" accept="image/*" id="pFile" hidden />`;
+      $("#modalBackdrop").classList.add("open");
+      let addCat = false;
+      $("#pCmd").onclick = () => { addCat = false; $("#pFile").click(); };
+      $("#pCat").onclick = () => { addCat = true; $("#pFile").click(); };
+      $("#pFile").onchange = async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const photoUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+        const item = { id: `M-${Date.now()}`, name: f.name.replace(/\.[^.]+$/, ""), morph: state.catMorph || "Femme", category: state.catSub || "Autres modèles", ref: `REF-${Math.floor(100+Math.random()*899)}`, photoUrl, photos: [photoUrl], origin: addCat ? "catalogue" : "commande" };
+        if (addCat) { state.catalog.unshift(item); await saveCatalogDB([item]); }
+        state.selectedModel = item; $("#modalBackdrop").classList.remove("open"); renderAll();
+      };
+    };
+
+    $("#btnSaveOrder").onclick = () => {
+      const prenom = ($("#stPrenom").value || "").trim(), nom = ($("#stNom").value || "").trim();
+      if (!prenom || !nom) { toast("Prénom et nom requis"); return; }
+      const tel = ($("#stTel").value || "").trim();
+      let client = state.clientMode === "existing" ? state.clients.find(c => c.id === $("#studioClientSelect").value) : null;
+      if (!client) { client = { id: `CL-${Date.now()}`, prenom, nom, tel, adresse: $("#stAdresse").value.trim(), mesures: {} }; state.clients.unshift(client); }
+      const mesures = { epaules: Number($("#mEpaules").value) || 0, poitrine: Number($("#mPoitrine").value) || 0, taille: Number($("#mTaille").value) || 0, manche: Number($("#mManche").value) || 0 };
+      const order = {
+        id: `CMD-${Math.floor(200 + Math.random() * 799)}`, atelierId: state.atelier.id, trackingToken: `trk_${Date.now()}`,
+        clientId: client.id, invoiceNumber: `INV-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10),
+        livraison: $("#stLivraison").value || "", type: $("#stType").value || "Sur-mesure", tissu: $("#stTissu").value || "Bazin",
+        statut: "Nouvelle commande", modelName: state.selectedModel?.name || $("#stType").value,
+        modelPhotoUrl: state.selectedModel?.photoUrl || "",
+        total: Number($("#stTotal").value) || 0,
+        payments: (Number($("#stDeposit").value) || 0) > 0 ? [{ date: new Date().toISOString().slice(0, 10), amount: Number($("#stDeposit").value), mode: "Espèces" }] : [],
+        measurementsSnapshot: mesures
+      };
+      state.orders.unshift(order);
+      pushNotif("Commandes", `Nouvelle commande ${order.id}`, `${prenom} ${nom} — ${order.type}`, "commandes");
+      saveState(); renderAll(); openOrderModal(order.id, true);
+    };
+
+    $("#catUpload").onchange = async (e) => {
+      const added = [];
+      const morph = state.catMorph || "Femme";
+      const category = state.catSub || "Autres modèles";
+      for (const f of [...(e.target.files || [])]) {
+        const photoUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+        added.push({ id: `CAT-${Date.now()}-${Math.random().toString(36).slice(2,5)}`, name: f.name.replace(/\.[^.]+$/, ""), morph, category, ref: `REF-${Math.floor(100+Math.random()*899)}`, photoUrl, photos: [photoUrl], origin: "catalogue" });
+      }
+      state.catalog.unshift(...added);
+      await saveCatalogDB(added);
+      e.target.value = "";
+      renderAll(); toast(`${added.length} modèle(s) ajouté(s)`);
+    };
+
+    $("#btnNewClient").onclick = openPreRegisterClientModal;
+    $("#clientSearch").oninput = renderAll;
+    $("#catSearch").oninput = renderAll;
+    $("#modalBackdrop").onclick = (e) => { if (e.target === $("#modalBackdrop")) $("#modalBackdrop").classList.remove("open"); };
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { $("#drawerBackdrop").click(); $("#modalBackdrop").classList.remove("open"); $("#notifPanel").classList.remove("open"); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); navigate("clients"); $("#clientSearch").focus(); }
+    });
+
+    (async () => {
+      refreshIcons();
+      hydrateState();
+      state.catalog = await loadCatalogDB();
+      if (!checkPublicTracking()) renderAll();
+    })();
+  </script>
+</body>
+</html>
