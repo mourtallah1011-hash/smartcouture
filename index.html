@@ -32,7 +32,7 @@
         window.supabaseClient = client;
 
         const { data: sessionData, error: sessionError } = await client.auth.getSession();
-        const restResponse = await fetch(`${supabaseUrl}/rest/v1/`, {
+        const authResponse = await fetch(`${supabaseUrl}/auth/v1/settings`, {
           method: "GET",
           headers: {
             apikey: publishableKey
@@ -43,8 +43,8 @@
           configured: true,
           sessionPresent: Boolean(sessionData?.session),
           sessionError: sessionError?.message || null,
-          restStatus: restResponse.status,
-          restReachable: restResponse.ok
+          authStatus: authResponse.status,
+          authReachable: authResponse.ok
         };
         window.dispatchEvent(new CustomEvent("smartcouture:supabase-ready", {
           detail: { client, status: window.__supabaseStatus }
