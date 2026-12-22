@@ -35,8 +35,7 @@
         const restResponse = await fetch(`${supabaseUrl}/rest/v1/`, {
           method: "GET",
           headers: {
-            apikey: publishableKey,
-            Authorization: `Bearer ${publishableKey}`
+            apikey: publishableKey
           }
         }).catch((error) => ({ ok: false, status: 0, error }));
 
