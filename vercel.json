@@ -1,5 +1,13 @@
 {
   "rewrites": [
-    { "source": "/dashboard", "destination": "/dashboard.html" }
-  ]
+    { "source": "/dashboard", "destination": "/api/dashboard" },
+    { "source": "/dashboard/", "destination": "/api/dashboard" },
+    { "source": "/dashboard.html", "destination": "/api/dashboard" },
+    { "source": "/suivi", "destination": "/tracking.html" }
+  ],
+  "functions": {
+    "api/dashboard.js": {
+      "includeFiles": "dashboard.html"
+    }
+  }
 }

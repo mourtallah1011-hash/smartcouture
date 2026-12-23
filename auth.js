@@ -431,6 +431,17 @@
     return new Error(error.message || "La demande d'authentification a échoué.");
   }
 
+  async function syncServerSession(session) {
+    const response = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: session?.access_token || null })
+    });
+    if (!response.ok) {
+      throw new Error(`Synchronisation de la session refusée (HTTP ${response.status}).`);
+    }
+  }
+
   async function startAuth() {
     SmartCoutureAuthUI.init();
     const client = await window.supabaseReady;
@@ -442,13 +453,33 @@
       }
       return null;
     }
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw authError(sessionError);
+    window.__SmartCoutureUser = sessionData.session?.user || null;
+    await syncServerSession(sessionData.session);
 
     const redirectUrl = (path) => new URL(path, window.location.origin).href;
+    const legacyTracking = window.location.hash.match(/^#suivi=(.+)$/);
+    if (window.SMARTCOUTURE_LOGIN_PAGE && legacyTracking) {
+      let token;
+      try {
+        token = decodeURIComponent(legacyTracking[1]);
+      } catch {
+        token = "";
+      }
+      if (token) {
+        window.location.replace(`/suivi?token=${encodeURIComponent(token)}`);
+        return client;
+      }
+    }
+
     SmartCoutureAuthUI.adapter = {
       async login({ email, password }) {
         const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) throw authError(error);
         if (!data.session) throw new Error("Aucune session n'a été créée. Vérifiez votre adresse e-mail.");
+        window.__SmartCoutureUser = data.session.user;
+        await syncServerSession(data.session);
         window.location.assign("/dashboard");
       },
       async signup({ fullName, email, password }) {
@@ -457,11 +488,13 @@
           password,
           options: {
             data: { full_name: fullName },
-            emailRedirectTo: redirectUrl("/dashboard")
+            emailRedirectTo: redirectUrl("/?auth=confirm")
           }
         });
         if (error) throw authError(error);
         if (data.session) {
+          window.__SmartCoutureUser = data.session.user;
+          await syncServerSession(data.session);
           window.location.assign("/dashboard");
           return null;
         }
@@ -477,13 +510,15 @@
         const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "signup" });
         if (error) throw authError(error);
         if (!data.session) throw new Error("La confirmation n'a pas créé de session. Connectez-vous pour continuer.");
+        window.__SmartCoutureUser = data.session.user;
+        await syncServerSession(data.session);
         sessionStorage.removeItem("smartcouture_pending_email");
         window.location.assign("/dashboard");
       },
       async resend() {
         const email = sessionStorage.getItem("smartcouture_pending_email");
         if (!email) throw new Error("Aucune inscription en attente. Recommencez depuis la création de compte.");
-        const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectUrl("/dashboard") } });
+        const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectUrl("/?auth=confirm") } });
         if (error) throw authError(error);
         return { message: "Un nouvel e-mail de confirmation a été envoyé." };
       },
@@ -495,6 +530,9 @@
       async reset({ password }) {
         const { error } = await client.auth.updateUser({ password });
         if (error) throw authError(error);
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw authError(sessionError);
+        await syncServerSession(sessionData.session);
         window.location.assign("/dashboard");
       }
     };
@@ -511,12 +549,24 @@
     }
 
     client.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        SmartCoutureAuthUI.open("reset");
+      window.__SmartCoutureUser = session?.user || null;
+      if (event === "SIGNED_OUT") {
+        if (window.SMARTCOUTURE_LOGIN_PAGE || !window.__SmartCoutureSigningOut) {
+          syncServerSession(null)
+            .catch((error) => console.error("[SmartCouture] Effacement de la session serveur impossible", error))
+            .finally(() => {
+              if (!window.SMARTCOUTURE_LOGIN_PAGE && !window.__SmartCoutureSigningOut) {
+                window.location.replace("/");
+              }
+            });
+        }
         return;
       }
-      if (event === "SIGNED_OUT" && !window.SMARTCOUTURE_LOGIN_PAGE) {
-        window.location.replace("/");
+      syncServerSession(session).catch((error) => {
+        console.error("[SmartCouture] Synchronisation de la session serveur impossible", error);
+      });
+      if (event === "PASSWORD_RECOVERY") {
+        SmartCoutureAuthUI.open("reset");
         return;
       }
       if (window.SMARTCOUTURE_LOGIN_PAGE && session && event !== "PASSWORD_RECOVERY" && !isRecoveryCallback()) {

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Suivi de commande — SmartCouture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light; font-family: Figtree, sans-serif; color: #0F1419; background: #F7F9F9; }
+    body { margin: 0; padding: 20px; }
+    .tracking-shell { max-width: 640px; margin: 8vh auto; background: #fff; border: 1px solid rgba(15,20,25,.12); border-radius: 20px; padding: 22px; box-shadow: 0 10px 28px rgba(15,20,25,.08); }
+    h1 { margin: 0 0 12px; font: 800 24px Syne, sans-serif; }
+    p { color: #536471; line-height: 1.5; }
+    .step-track { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .step-row { padding: 10px 12px; border-radius: 12px; background: #F7F9F9; font-size: 14px; }
+    .step-row.done { background: #0F1419; color: #fff; font-weight: 700; }
+    .error { color: #b91c1c; }
+    .meta { margin-top: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="tracking-shell" aria-live="polite">
+    <h1 id="atelier">SmartCouture</h1>
+    <p id="message">Chargement du suivi…</p>
+    <section id="details" hidden>
+      <p class="meta">Commande <strong id="order"></strong> · <strong id="status"></strong></p>
+      <p class="meta">Modèle : <strong id="model"></strong> · Total : <strong id="total"></strong> · Reste : <strong id="remaining"></strong></p>
+      <div class="step-track" id="steps"></div>
+    </section>
+  </main>
+  <script>
+    const formatMoney = (value) => `${Number(value || 0).toLocaleString("fr-FR")} FCFA`;
+    const steps = ["Commande reçue", "Commande validée", "En confection", "Commande terminée", "Livrée"];
+    const message = document.getElementById("message");
+    const token = new URLSearchParams(location.search).get("token");
+
+    fetch(`/api/tracking?token=${encodeURIComponent(token || "")}`)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Suivi indisponible.");
+        return data;
+      })
+      .then((order) => {
+        document.getElementById("atelier").textContent = order.atelier_name || "SmartCouture";
+        document.getElementById("order").textContent = order.order_id || "";
+        document.getElementById("status").textContent = order.status || "Statut indisponible";
+        document.getElementById("model").textContent = order.model_name || "";
+        document.getElementById("total").textContent = formatMoney(order.total);
+        document.getElementById("remaining").textContent = formatMoney(order.remaining);
+        const status = (order.status || "").toLowerCase();
+        const statusIndex = status.includes("nouvelle") || status.includes("reçue") ? 0
+          : status.includes("valid") ? 1
+            : status.includes("confection") ? 2
+              : status.includes("termin") ? 3
+                : status.includes("livr") ? 4 : -1;
+        const container = document.getElementById("steps");
+        steps.forEach((step, index) => {
+          const row = document.createElement("div");
+          row.className = `step-row${statusIndex >= 0 && index <= statusIndex ? " done" : ""}`;
+          row.textContent = `${index + 1}. ${step}`;
+          container.appendChild(row);
+        });
+        document.getElementById("details").hidden = false;
+        message.textContent = "État actuel de votre commande.";
+      })
+      .catch((error) => {
+        message.textContent = error.message;
+        message.classList.add("error");
+      });
+  </script>
+</body>
+</html>
