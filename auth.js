@@ -1,11 +1,10 @@
-/* SmartCouture — Contrôleur UI d'authentification (Phase 1 : interface uniquement) */
+/* SmartCouture — Contrôleur UI d'authentification Supabase */
 (function () {
   const AUTH_VIEWS = ["login", "signup", "forgot", "reset", "verify"];
 
   const SmartCoutureAuthUI = {
     overlay: null,
     activeView: "login",
-    /** Hook réservé pour la Phase 2 (GitHub Copilot + Supabase Auth). */
     adapter: null,
 
     init(options = {}) {
@@ -33,6 +32,7 @@
 
     close() {
       if (!this.overlay) return;
+      if (window.SMARTCOUTURE_LOGIN_PAGE) return;
       this.overlay.classList.remove("is-open");
       this.overlay.setAttribute("aria-hidden", "true");
     },
@@ -113,6 +113,10 @@
           this.showAlert("signup", "Tous les champs obligatoires doivent être remplis.", "error");
           return;
         }
+        if (password.length < 8) {
+          this.showAlert("signup", "Le mot de passe doit contenir au moins 8 caractères.", "error");
+          return;
+        }
         if (password !== confirm) {
           this.showAlert("signup", "La confirmation du mot de passe ne correspond pas.", "error");
           return;
@@ -174,19 +178,24 @@
       });
 
       root.querySelector("#scResendCodeBtn")?.addEventListener("click", async () => {
-        this.showAlert(
-          "verify",
-          "En attente de connexion à Supabase Auth (Phase 2) : aucun e-mail n'a été envoyé.",
-          "info"
-        );
+        if (!this.adapter?.resend) {
+          this.showAlert("verify", "Le service d'authentification est indisponible.", "error");
+          return;
+        }
+        try {
+          const result = await this.adapter.resend();
+          this.showAlert("verify", result.message, "info");
+        } catch (err) {
+          this.showAlert("verify", err?.message || "Impossible de renvoyer l'e-mail.", "error");
+        }
       });
 
       root.querySelectorAll("[data-provider]").forEach((btn) => {
         btn.addEventListener("click", () => {
           this.showAlert(
             this.activeView,
-            `Connexion ${btn.dataset.provider} prête pour Supabase OAuth (Phase 2).`,
-            "info"
+            `La connexion ${btn.dataset.provider} n'est pas configurée.`,
+            "error"
           );
         });
       });
@@ -196,15 +205,12 @@
       this.setLoading(form, true);
       try {
         if (this.adapter && typeof this.adapter[action] === "function") {
-          await this.adapter[action](payload);
+          const result = await this.adapter[action](payload);
+          if (result?.view) this.setView(result.view);
+          if (result?.message) this.showAlert(result.view || this.activeView, result.message, result.kind || "info");
           return;
         }
-        window.dispatchEvent(new CustomEvent("smartcouture:auth-intent", { detail: { action, payload } }));
-        this.showAlert(
-          this.activeView,
-          "Interface prête (Phase 1) : branchez Supabase Auth en Phase 2 pour traiter cette demande.",
-          "info"
-        );
+        this.showAlert(this.activeView, "Le service d'authentification est indisponible. Réessayez plus tard.", "error");
       } catch (err) {
         this.showAlert(this.activeView, err?.message || "Une erreur est survenue.", "error");
       } finally {
@@ -390,7 +396,7 @@
             <!-- 5. Vérification de l'adresse e-mail -->
             <form class="sc-auth-view" id="scVerifyForm" data-auth-view="verify" novalidate>
               <h2 class="sc-auth-title">Vérifier l’e-mail</h2>
-              <p class="sc-auth-sub">Saisissez le code à 6 chiffres envoyé à votre adresse e-mail.</p>
+              <p class="sc-auth-sub">Saisissez le code à 6 chiffres reçu par e-mail ou ouvrez le lien de confirmation.</p>
               <div class="sc-auth-alert" data-auth-alert="verify" role="alert"></div>
 
               <div class="sc-auth-otp-row">
@@ -418,9 +424,116 @@
     `;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    SmartCoutureAuthUI.init();
-  });
-
   window.SmartCoutureAuthUI = SmartCoutureAuthUI;
+
+  function authError(error) {
+    if (!error) return new Error("Une erreur d'authentification inconnue est survenue.");
+    return new Error(error.message || "La demande d'authentification a échoué.");
+  }
+
+  async function startAuth() {
+    SmartCoutureAuthUI.init();
+    const client = await window.supabaseReady;
+    if (!client) {
+      SmartCoutureAuthUI.adapter = null;
+      if (window.SMARTCOUTURE_LOGIN_PAGE) {
+        SmartCoutureAuthUI.open("login");
+        SmartCoutureAuthUI.showAlert("login", "Connexion au service d'authentification impossible.", "error");
+      }
+      return null;
+    }
+
+    const redirectUrl = (path) => new URL(path, window.location.origin).href;
+    SmartCoutureAuthUI.adapter = {
+      async login({ email, password }) {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw authError(error);
+        if (!data.session) throw new Error("Aucune session n'a été créée. Vérifiez votre adresse e-mail.");
+        window.location.assign("/dashboard");
+      },
+      async signup({ fullName, email, password }) {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName },
+            emailRedirectTo: redirectUrl("/dashboard")
+          }
+        });
+        if (error) throw authError(error);
+        if (data.session) {
+          window.location.assign("/dashboard");
+          return null;
+        }
+        sessionStorage.setItem("smartcouture_pending_email", email);
+        return {
+          view: "verify",
+          message: "Un e-mail de confirmation vient de vous être envoyé. Ouvrez son lien ou saisissez le code reçu."
+        };
+      },
+      async verify({ code }) {
+        const email = sessionStorage.getItem("smartcouture_pending_email");
+        if (!email) throw new Error("L'adresse e-mail d'inscription n'est plus disponible. Recommencez ou utilisez le lien reçu par e-mail.");
+        const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "signup" });
+        if (error) throw authError(error);
+        if (!data.session) throw new Error("La confirmation n'a pas créé de session. Connectez-vous pour continuer.");
+        sessionStorage.removeItem("smartcouture_pending_email");
+        window.location.assign("/dashboard");
+      },
+      async resend() {
+        const email = sessionStorage.getItem("smartcouture_pending_email");
+        if (!email) throw new Error("Aucune inscription en attente. Recommencez depuis la création de compte.");
+        const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectUrl("/dashboard") } });
+        if (error) throw authError(error);
+        return { message: "Un nouvel e-mail de confirmation a été envoyé." };
+      },
+      async forgot({ email }) {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl("/?auth=reset") });
+        if (error) throw authError(error);
+        return { message: "Si un compte correspond à cette adresse, un lien de récupération va être envoyé." };
+      },
+      async reset({ password }) {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw authError(error);
+        window.location.assign("/dashboard");
+      }
+    };
+
+    const isRecoveryCallback = () =>
+      new URLSearchParams(window.location.search).get("auth") === "reset" ||
+      window.location.hash.includes("type=recovery");
+    if (window.SMARTCOUTURE_LOGIN_PAGE) {
+      if (isRecoveryCallback()) {
+        SmartCoutureAuthUI.open("reset");
+      } else {
+        SmartCoutureAuthUI.open("login");
+      }
+    }
+
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        SmartCoutureAuthUI.open("reset");
+        return;
+      }
+      if (event === "SIGNED_OUT" && !window.SMARTCOUTURE_LOGIN_PAGE) {
+        window.location.replace("/");
+        return;
+      }
+      if (window.SMARTCOUTURE_LOGIN_PAGE && session && event !== "PASSWORD_RECOVERY" && !isRecoveryCallback()) {
+        window.location.replace("/dashboard");
+      }
+    });
+    return client;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    window.SmartCoutureAuthReady = startAuth().catch((error) => {
+      console.error("[SmartCouture] Initialisation de l'authentification impossible", error);
+      if (window.SMARTCOUTURE_LOGIN_PAGE) {
+        SmartCoutureAuthUI.open("login");
+        SmartCoutureAuthUI.showAlert("login", error.message, "error");
+      }
+      return null;
+    });
+  });
 })();
