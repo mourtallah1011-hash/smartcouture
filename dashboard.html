@@ -619,40 +619,26 @@
       selectedModel: null,
       plans: JSON.parse(JSON.stringify(PLANS)),
       atelier: {
-        id: "ATL-SN-01",
-        tailorName: "Mbaye Ba",
-        email: "atelier@smartcouture.sn",
-        passwordHash: "smartcouture",
-        name: "Atelier SmartCouture",
-        phone: "+221 33 820 10 10",
-        whatsapp: "+221 77 500 10 10",
-        region: "Dakar",
-        address: "Sacré-Cœur 3",
+        id: "",
+        tailorName: "",
+        email: "",
+        name: "",
+        phone: "",
+        whatsapp: "",
+        region: "",
+        address: "",
         logoUrl: "",
-        planId: "mensuel",
-        subStatus: "Actif",
-        subRenew: "2027-01-21",
-        invoices: [{ id: "FAC-2026-12", date: "2026-12-01", amount: 3900, status: "Payée" }],
+        planId: "",
+        subStatus: "Non configuré",
+        subRenew: "",
+        invoices: [],
         waOrderTemplate: `Bonjour {client},\n\nVotre commande a bien été enregistrée auprès de l'atelier {atelier}.\n\nRécapitulatif :\n* Référence : {ref}\n* Modèle : {modele}\n* Date de commande : {date}\n* Livraison prévue : {livraison}\n* Prix total : {total}\n* Acompte versé : {acompte}\n* Reste à payer : {reste}\n\nSuivi en ligne : {suivi}\n\nMerci de faire confiance à {atelier}.`,
         waDoneTemplate: `Bonjour {client}, votre tenue est prête ! Votre commande auprès de l'atelier {atelier} est terminée.`
       },
-      clients: [
-        { id: "CL-1", prenom: "Aïcha", nom: "Sarr", tel: "+221 77 510 22 10", adresse: "Mermoz", mesures: { epaules: 40, poitrine: 92, taille: 72, manche: 58 } }
-      ],
-      orders: [
-        {
-          id: "CMD-101", atelierId: "ATL-SN-01", trackingToken: "trk_101_sn", clientId: "CL-1",
-          invoiceNumber: "INV-101", createdAt: "2026-12-10", livraison: "2026-12-28",
-          type: "Grand boubou", tissu: "Bazin riche", statut: "En confection",
-          modelName: "Grand boubou brodé", total: 50000,
-          payments: [{ date: "2026-12-10", amount: 20000, mode: "Wave" }],
-          measurementsSnapshot: { epaules: 40, poitrine: 92, taille: 72, manche: 58 }
-        }
-      ],
+      clients: [],
+      orders: [],
       catalog: [],
-      notifications: [
-        { id: "N-1", date: "2026-12-21", category: "Spéciale", title: "Excellent vendredi !", body: "Que votre atelier soit prospère cette semaine.", read: false, targetPage: "accueil" }
-      ]
+      notifications: []
     };
 
     const $ = (s) => document.querySelector(s);
@@ -774,39 +760,84 @@
       saveState(); renderBell();
     }
 
-    function openMediaDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open("SmartCoutureMediaDB", 1);
-        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("catalog")) req.result.createObjectStore("catalog", { keyPath: "id" }); };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function saveCatalogDB(items) {
-      try { const db = await openMediaDB(); const st = db.transaction("catalog", "readwrite").objectStore("catalog"); items.forEach(it => st.put(it)); } catch (_) {}
-    }
-    async function loadCatalogDB() {
-      try { const db = await openMediaDB(); return await new Promise(r => { const q = db.transaction("catalog", "readonly").objectStore("catalog").getAll(); q.onsuccess = () => r(q.result || []); }); } catch (_) { return []; }
+    let workspaceSaveTimer;
+    async function persistWorkspace() {
+      const user = window.__SmartCoutureUser;
+      const client = window.supabaseClient;
+      if (!user || !client) throw new Error("Session invalide : les modifications ne peuvent pas être sauvegardées.");
+      const { email, passwordHash, ...atelier } = state.atelier;
+      const { error } = await client.from("user_workspaces").upsert({
+        owner_id: user.id,
+        data: {
+          atelier,
+          clients: state.clients,
+          orders: state.orders,
+          catalog: state.catalog,
+          notifications: state.notifications,
+          plans: state.plans
+        }
+      }, { onConflict: "owner_id" });
+      if (error) throw new Error(`Sauvegarde impossible : ${error.message}`);
     }
 
     function saveState() {
-      try { localStorage.setItem("smartcouture_v5_state", JSON.stringify({ atelier: state.atelier, clients: state.clients, orders: state.orders, notifications: state.notifications, plans: state.plans })); } catch (_) {}
+      clearTimeout(workspaceSaveTimer);
+      workspaceSaveTimer = setTimeout(() => {
+        persistWorkspace().catch((error) => {
+          console.error("[SmartCouture] Sauvegarde Supabase impossible", error);
+          toast(error.message);
+        });
+      }, 250);
     }
-    function hydrateState() {
-      try {
-        const raw = localStorage.getItem("smartcouture_v5_state") || localStorage.getItem("smartcouture_v4_state");
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        Object.assign(state.atelier, p.atelier || {});
-        if (p.clients?.length) state.clients = p.clients;
-        if (p.orders?.length) state.orders = p.orders;
-        if (p.notifications) state.notifications = p.notifications;
-        if (p.plans?.length) state.plans = p.plans;
-      } catch (_) {}
+
+    function scrubLegacyPasswordMocks() {
+      for (const key of ["smartcouture_v5_state", "smartcouture_v4_state"]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const stored = JSON.parse(raw);
+          if (!stored?.atelier || !Object.hasOwn(stored.atelier, "passwordHash")) continue;
+          delete stored.atelier.passwordHash;
+          localStorage.setItem(key, JSON.stringify(stored));
+        } catch (error) {
+          console.error(`[SmartCouture] Nettoyage du champ mot de passe ${key} impossible`, error);
+        }
+      }
+    }
+
+    async function hydrateState() {
+      scrubLegacyPasswordMocks();
+      const user = window.__SmartCoutureUser;
+      const client = window.supabaseClient;
+      if (!user || !client) throw new Error("Session Supabase absente.");
+      const { data: row, error } = await client
+        .from("user_workspaces")
+        .select("data")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (error) throw new Error(`Chargement des données impossible : ${error.message}`);
+      state.atelier.id = user.id;
+      if (!row?.data || typeof row.data !== "object") {
+        state.atelier.email = user.email || "";
+        state.atelier.name = user.user_metadata?.full_name || "";
+        return;
+      }
+
+      const data = row.data;
+      if (data.atelier && typeof data.atelier === "object") {
+        const { email, passwordHash, ...atelier } = data.atelier;
+        Object.assign(state.atelier, atelier);
+      }
+      state.atelier.email = user.email || "";
+      if (Array.isArray(data.clients)) state.clients = data.clients;
+      if (Array.isArray(data.orders)) state.orders = data.orders;
+      if (Array.isArray(data.catalog)) state.catalog = data.catalog;
+      if (Array.isArray(data.notifications)) state.notifications = data.notifications;
+      if (Array.isArray(data.plans)) state.plans = data.plans;
     }
 
     function renderProfile() {
-      const plan = state.plans.find(x => x.id === state.atelier.planId) || state.plans[0];
+      const plan = state.plans.find(x => x.id === state.atelier.planId) || { name: "Formule non configurée" };
       const initials = (state.atelier.name || "AT").slice(0, 2).toUpperCase();
       const avatarHtml = state.atelier.logoUrl ? `<img src="${state.atelier.logoUrl}" alt="Logo" />` : initials;
       $("#topAvatar").innerHTML = avatarHtml;
@@ -993,7 +1024,7 @@
       $("#modalBackdrop").classList.add("open"); refreshIcons();
       $("#mClose").onclick = () => $("#modalBackdrop").classList.remove("open");
       $("#btnWaInvoice").onclick = () => WhatsAppService.openClickToChat(c.tel, WhatsAppService.buildInvoiceMessage(o, c));
-      $("#btnCopyTrack").onclick = () => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}#suivi=${encodeURIComponent(o.trackingToken)}`); toast("Lien de suivi copié"); };
+      $("#btnCopyTrack").onclick = () => { navigator.clipboard?.writeText(`${location.origin}/suivi?token=${encodeURIComponent(o.trackingToken)}`); toast("Lien de suivi copié"); };
       $("#mStatus").onchange = (e) => { o.statut = e.target.value; pushNotif("Commandes", `${o.id} — ${o.statut}`, `Statut mis à jour pour ${c.prenom || ""} ${c.nom || ""}.`, "commandes"); renderAll(); openOrderModal(o.id, false); };
       $("#btnPrintInvoice").onclick = () => printDoc(o, c, false);
       $("#btnPrintTech").onclick = () => printDoc(o, c, true);
@@ -1021,20 +1052,29 @@
         el.innerHTML = `
           <h3 style="margin-bottom:10px;">Sécurité et mot de passe</h3>
           <div class="form-grid">
-            <div class="field"><label>Email du compte</label><input class="input" type="email" id="secEmail" value="${state.atelier.email}" /></div>
+            <div class="field"><label>Email du compte</label><input class="input" type="email" id="secEmail" /></div>
             <div class="field"><label>Nouveau mot de passe</label><input class="input" type="password" id="secPass" placeholder="••••••••" /></div>
             <div class="field"><label>Confirmer le mot de passe</label><input class="input" type="password" id="secPassConfirm" placeholder="••••••••" /></div>
           </div>
           <button class="btn-primary" style="margin-top:12px;" id="secSave">Mettre à jour la sécurité</button>`;
-        $("#secSave").onclick = () => {
+        $("#secEmail").value = window.__SmartCoutureUser?.email || "";
+        $("#secSave").onclick = async () => {
           const email = ($("#secEmail").value || "").trim();
           const p1 = $("#secPass").value || "";
           const p2 = $("#secPassConfirm").value || "";
           if (!email) { toast("Email requis"); return; }
           if (p1 && p1 !== p2) { toast("Les mots de passe ne correspondent pas"); return; }
-          state.atelier.email = email;
-          if (p1) state.atelier.passwordHash = p1;
-          saveState(); toast("Sécurité mise à jour");
+          if (p1 && p1.length < 8) { toast("Le mot de passe doit contenir au moins 8 caractères."); return; }
+          const attributes = {};
+          if (email !== window.__SmartCoutureUser?.email) attributes.email = email;
+          if (p1) attributes.password = p1;
+          if (!Object.keys(attributes).length) { toast("Aucune modification de sécurité à enregistrer."); return; }
+          const { data, error } = await window.supabaseClient.auth.updateUser(attributes);
+          if (error) { toast(`Mise à jour impossible : ${error.message}`); return; }
+          if (data.user) window.__SmartCoutureUser = data.user;
+          $("#secPass").value = "";
+          $("#secPassConfirm").value = "";
+          toast(attributes.email ? "Un lien de confirmation a été envoyé à votre adresse e-mail." : "Mot de passe mis à jour.");
         };
       } else if (state.settingsTab === "abonnement") {
         el.innerHTML = `
@@ -1144,8 +1184,25 @@
       $("#drawerBackdrop").click();
       const client = await window.supabaseReady;
       if (!client) { toast("Connexion à Supabase indisponible"); return; }
+      window.__SmartCoutureSigningOut = true;
+      clearTimeout(workspaceSaveTimer);
+      try {
+        await persistWorkspace();
+      } catch (error) {
+        toast(error.message);
+      }
       const { error } = await client.auth.signOut();
-      if (error) { toast(`Déconnexion impossible : ${error.message}`); return; }
+      if (error) {
+        window.__SmartCoutureSigningOut = false;
+        toast(`Déconnexion impossible : ${error.message}`);
+        return;
+      }
+      const cleared = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ access_token: null })
+      });
+      if (!cleared.ok) toast("Session Supabase fermée, mais la session serveur n'a pas pu être effacée.");
       window.location.replace("/");
     };
     $("#btnBell").onclick = (e) => { e.stopPropagation(); toggleNotifPanel(); };
@@ -1169,7 +1226,10 @@
         const f = e.target.files?.[0]; if (!f) return;
         const photoUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
         const item = { id: `M-${Date.now()}`, name: f.name.replace(/\.[^.]+$/, ""), morph: state.catMorph || "Femme", category: state.catSub || "Autres modèles", ref: `REF-${Math.floor(100+Math.random()*899)}`, photoUrl, photos: [photoUrl], origin: addCat ? "catalogue" : "commande" };
-        if (addCat) { state.catalog.unshift(item); await saveCatalogDB([item]); }
+        if (addCat) {
+          state.catalog.unshift(item);
+          saveState();
+        }
         state.selectedModel = item; $("#modalBackdrop").classList.remove("open"); renderAll();
       };
     };
@@ -1182,7 +1242,7 @@
       if (!client) { client = { id: `CL-${Date.now()}`, prenom, nom, tel, adresse: $("#stAdresse").value.trim(), mesures: {} }; state.clients.unshift(client); }
       const mesures = { epaules: Number($("#mEpaules").value) || 0, poitrine: Number($("#mPoitrine").value) || 0, taille: Number($("#mTaille").value) || 0, manche: Number($("#mManche").value) || 0 };
       const order = {
-        id: `CMD-${Math.floor(200 + Math.random() * 799)}`, atelierId: state.atelier.id, trackingToken: `trk_${Date.now()}`,
+        id: `CMD-${Math.floor(200 + Math.random() * 799)}`, atelierId: state.atelier.id, trackingToken: `trk_${crypto.randomUUID()}`,
         clientId: client.id, invoiceNumber: `INV-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10),
         livraison: $("#stLivraison").value || "", type: $("#stType").value || "Sur-mesure", tissu: $("#stTissu").value || "Bazin",
         statut: "Nouvelle commande", modelName: state.selectedModel?.name || $("#stType").value,
@@ -1205,7 +1265,7 @@
         added.push({ id: `CAT-${Date.now()}-${Math.random().toString(36).slice(2,5)}`, name: f.name.replace(/\.[^.]+$/, ""), morph, category, ref: `REF-${Math.floor(100+Math.random()*899)}`, photoUrl, photos: [photoUrl], origin: "catalogue" });
       }
       state.catalog.unshift(...added);
-      await saveCatalogDB(added);
+      saveState();
       e.target.value = "";
       renderAll(); toast(`${added.length} modèle(s) ajouté(s)`);
     };
@@ -1229,8 +1289,18 @@
       const { data, error } = await client.auth.getSession();
       if (error || !data?.session) { window.location.replace("/"); return; }
       refreshIcons();
-      hydrateState();
-      state.catalog = await loadCatalogDB();
+      try {
+        await hydrateState();
+      } catch (error) {
+        console.error("[SmartCouture] Chargement du workspace impossible", error);
+        const message = document.createElement("main");
+        message.setAttribute("role", "alert");
+        message.style.cssText = "max-width:680px;margin:12vh auto;padding:24px;font:16px/1.5 Figtree,sans-serif;background:#fff;border:1px solid #ddd;border-radius:16px";
+        message.textContent = `${error.message} Vérifiez que la migration Supabase a été appliquée et que les variables Vercel sont configurées.`;
+        document.body.replaceChildren(message);
+        document.documentElement.classList.remove("auth-pending");
+        return;
+      }
       if (!checkPublicTracking()) renderAll();
       document.documentElement.classList.remove("auth-pending");
     })();
