@@ -3,6 +3,8 @@ const { beforeEach, afterEach, test } = require("node:test");
 const dashboard = require("../api/dashboard");
 const syncSession = require("../api/session");
 const tracking = require("../api/tracking");
+const authStatus = require("../api/auth-status");
+const authConfig = require("../api/_supabase-config");
 
 const originalFetch = global.fetch;
 const originalEnv = {
@@ -30,7 +32,7 @@ function createResponse() {
 }
 
 beforeEach(() => {
-  process.env.SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_URL = "https://kanojofqjquyzlfqfxuz.supabase.co";
   process.env.SUPABASE_PUBLISHABLE_KEY = "publishable-test-key";
   process.env.VERCEL_ENV = "production";
   process.env.VERCEL = "1";
@@ -63,7 +65,7 @@ test("dashboard serves HTML only after Supabase accepts the access token", async
     method: "GET",
     headers: { cookie: "other=1; sc_access_token=valid-token" }
   }, response);
-  assert.equal(request.url, "https://project.supabase.co/auth/v1/user");
+  assert.equal(request.url, "https://kanojofqjquyzlfqfxuz.supabase.co/auth/v1/user");
   assert.equal(request.options.headers.Authorization, "Bearer valid-token");
   assert.equal(response.statusCode, 200);
   assert.match(response.headers["content-type"], /text\/html/);
@@ -113,8 +115,44 @@ test("session endpoint rejects invalid tokens and clears on logout", async () =>
 test("Supabase gateway fails closed when deployment credentials are missing", async () => {
   delete process.env.SUPABASE_PUBLISHABLE_KEY;
   const response = createResponse();
-  await dashboard({ method: "GET", headers: {} }, response);
+  await syncSession({ method: "POST", body: { access_token: "valid-token" } }, response);
   assert.equal(response.statusCode, 503);
+  assert.deepEqual(JSON.parse(response.body).missing, ["SUPABASE_PUBLISHABLE_KEY"]);
+});
+
+test("auth status validates Vercel variables and the Supabase Auth endpoint", async () => {
+  let request;
+  global.fetch = async (url, options) => {
+    request = { url, options };
+    return { ok: true };
+  };
+  const response = createResponse();
+  await authStatus({ method: "GET" }, response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(response.body), {
+    configured: true,
+    project: "kanojofqjquyzlfqfxuz.supabase.co"
+  });
+  assert.equal(request.url, "https://kanojofqjquyzlfqfxuz.supabase.co/auth/v1/settings");
+  assert.equal(request.options.headers.apikey, "publishable-test-key");
+});
+
+test("auth status identifies a missing Vercel key without exposing its value", async () => {
+  delete process.env.SUPABASE_PUBLISHABLE_KEY;
+  const response = createResponse();
+  await authStatus({ method: "GET" }, response);
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(JSON.parse(response.body), {
+    configured: false,
+    missing: ["SUPABASE_PUBLISHABLE_KEY"]
+  });
+});
+
+test("server refuses a URL pointing to a different Supabase project", async () => {
+  process.env.SUPABASE_URL = "https://wrong-project.supabase.co";
+  const config = authConfig.getSupabaseConfig();
+  assert.equal(config.ok, false);
+  assert.match(config.problem, /ne correspond pas/);
 });
 
 test("public tracking rejects malformed capability tokens before querying Supabase", async () => {
@@ -133,7 +171,7 @@ test("public tracking returns only the safe tracking result from its RPC", async
   const token = "trk_123e4567-e89b-42d3-a456-426614174000";
   const response = createResponse();
   await tracking({ method: "GET", url: `/api/tracking?token=${token}`, headers: { host: "localhost" } }, response);
-  assert.equal(request.url, "https://project.supabase.co/rest/v1/rpc/get_public_order_tracking");
+  assert.equal(request.url, "https://kanojofqjquyzlfqfxuz.supabase.co/rest/v1/rpc/get_public_order_tracking");
   assert.deepEqual(JSON.parse(request.options.body), { p_token: token });
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(response.body), { order_id: "CMD-1", status: "En confection", total: 100, remaining: 40 });

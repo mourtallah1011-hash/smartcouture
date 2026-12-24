@@ -1,6 +1,27 @@
 window.supabaseReady = (async () => {
   const supabaseUrl = "https://kanojofqjquyzlfqfxuz.supabase.co";
   const publishableKey = "sb_publishable_yrO5VDiN2FraboazyxboKw_rL4OkOIC";
+  const memoryStorage = new Map();
+  const authStorage = {
+    getItem(key) {
+      try {
+        const value = window.localStorage.getItem(key);
+        if (value !== null) {
+          memoryStorage.set(key, value);
+          return value;
+        }
+      } catch (_) {}
+      return memoryStorage.get(key) ?? null;
+    },
+    setItem(key, value) {
+      memoryStorage.set(key, value);
+      try { window.localStorage.setItem(key, value); } catch (_) {}
+    },
+    removeItem(key) {
+      memoryStorage.delete(key);
+      try { window.localStorage.removeItem(key); } catch (_) {}
+    }
+  };
 
   if (!window.supabase?.createClient) {
     window.__supabaseStatus = { configured: false, error: "Bibliothèque Supabase non chargée" };
@@ -13,7 +34,9 @@ window.supabaseReady = (async () => {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true
+        detectSessionInUrl: true,
+        flowType: "pkce",
+        storage: authStorage
       }
     });
     window.supabaseClient = client;
