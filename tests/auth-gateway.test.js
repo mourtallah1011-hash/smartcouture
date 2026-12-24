@@ -96,6 +96,7 @@ test("session endpoint validates the token and sets an HttpOnly cookie", async (
   assert.match(response.headers["set-cookie"], /HttpOnly/);
   assert.match(response.headers["set-cookie"], /Secure/);
   assert.match(response.headers["set-cookie"], /sc_access_token=valid-token/);
+  assert.match(response.headers["set-cookie"], /Max-Age=3600/);
   assert.equal(response.statusCode, 204);
 });
 

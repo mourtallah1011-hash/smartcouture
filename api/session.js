@@ -2,7 +2,10 @@ const { getSupabaseConfig, sendConfigurationError } = require("./_supabase-confi
 
 function getAccessToken(request) {
   const body = typeof request.body === "string" ? JSON.parse(request.body || "{}") : request.body || {};
-  return typeof body.access_token === "string" ? body.access_token : null;
+  return {
+    accessToken: typeof body.access_token === "string" ? body.access_token : null,
+    expiresAt: Number.isFinite(Number(body.expires_at)) ? Number(body.expires_at) : null
+  };
 }
 
 module.exports = async function syncSession(request, response) {
@@ -14,8 +17,11 @@ module.exports = async function syncSession(request, response) {
   }
 
   let accessToken;
+  let expiresAt;
   try {
-    accessToken = getAccessToken(request);
+    const parsed = getAccessToken(request);
+    accessToken = parsed.accessToken;
+    expiresAt = parsed.expiresAt;
   } catch {
     response.status(400).send("Invalid request body.");
     return;
@@ -57,7 +63,10 @@ module.exports = async function syncSession(request, response) {
     return;
   }
 
-  const maxAge = 300;
+  let maxAge = 3600;
+  if (expiresAt) {
+    maxAge = Math.max(60, Math.min(3600, expiresAt - Math.floor(Date.now() / 1000)));
+  }
   response.setHeader("Set-Cookie", `sc_access_token=${encodeURIComponent(accessToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`);
   response.status(204).end();
 };
