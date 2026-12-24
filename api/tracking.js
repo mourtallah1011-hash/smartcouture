@@ -1,3 +1,5 @@
+const { getSupabaseConfig, sendConfigurationError } = require("./_supabase-config");
+
 module.exports = async function tracking(request, response) {
   response.setHeader("Cache-Control", "no-store");
   if (request.method !== "GET") {
@@ -13,20 +15,19 @@ module.exports = async function tracking(request, response) {
     return;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !publishableKey) {
-    response.status(503).json({ error: "Le service de suivi est temporairement indisponible." });
+  const config = getSupabaseConfig();
+  if (!config.ok) {
+    sendConfigurationError(response, config);
     return;
   }
 
   let result;
   try {
-    result = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/get_public_order_tracking`, {
+    result = await fetch(`${config.url}/rest/v1/rpc/get_public_order_tracking`, {
       method: "POST",
       headers: {
-        apikey: publishableKey,
-        Authorization: `Bearer ${publishableKey}`,
+        apikey: config.publishableKey,
+        Authorization: `Bearer ${config.publishableKey}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ p_token: token }),

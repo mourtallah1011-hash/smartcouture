@@ -1,3 +1,5 @@
+const { getSupabaseConfig, sendConfigurationError } = require("./_supabase-config");
+
 function getAccessToken(request) {
   const body = typeof request.body === "string" ? JSON.parse(request.body || "{}") : request.body || {};
   return typeof body.access_token === "string" ? body.access_token : null;
@@ -30,18 +32,17 @@ module.exports = async function syncSession(request, response) {
     return;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !publishableKey) {
-    response.status(503).send("Supabase authentication gateway is not configured.");
+  const config = getSupabaseConfig();
+  if (!config.ok) {
+    sendConfigurationError(response, config);
     return;
   }
 
   let authResponse;
   try {
-    authResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`, {
+    authResponse = await fetch(`${config.url}/auth/v1/user`, {
       headers: {
-        apikey: publishableKey,
+        apikey: config.publishableKey,
         Authorization: `Bearer ${accessToken}`
       },
       signal: AbortSignal.timeout(5000)

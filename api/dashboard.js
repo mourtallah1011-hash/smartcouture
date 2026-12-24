@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { getSupabaseConfig, sendConfigurationError } = require("./_supabase-config");
 
 const COOKIE_NAME = "sc_access_token";
 
@@ -24,23 +25,23 @@ module.exports = async function dashboard(request, response) {
   }
 
   const accessToken = getCookie(request, COOKIE_NAME);
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !publishableKey) {
-    response.status(503).send("Supabase authentication gateway is not configured.");
-    return;
-  }
   if (!accessToken) {
     response.writeHead(302, { Location: "/" });
     response.end();
     return;
   }
 
+  const config = getSupabaseConfig();
+  if (!config.ok) {
+    sendConfigurationError(response, config);
+    return;
+  }
+
   let authResponse;
   try {
-    authResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`, {
+    authResponse = await fetch(`${config.url}/auth/v1/user`, {
       headers: {
-        apikey: publishableKey,
+        apikey: config.publishableKey,
         Authorization: `Bearer ${accessToken}`
       },
       signal: AbortSignal.timeout(5000)
