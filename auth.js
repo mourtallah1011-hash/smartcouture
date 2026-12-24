@@ -473,7 +473,10 @@
       response = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access_token: session?.access_token || null })
+        body: JSON.stringify({
+          access_token: session?.access_token || null,
+          expires_at: session?.expires_at || null
+        })
       });
     } catch (error) {
       throw authError(error);
@@ -519,7 +522,7 @@
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw authError(sessionError);
     window.__SmartCoutureUser = sessionData.session?.user || null;
-    if (!sessionData.session) await syncServerSession(null);
+    await syncServerSession(sessionData.session);
 
     const redirectUrl = (path) => window.SmartCoutureAuthErrors.redirectUrl(path, window.location);
     const legacyTracking = window.location.hash.match(/^#suivi=(.+)$/);
