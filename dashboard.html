@@ -310,6 +310,14 @@
     .toast { position: fixed; left: 50%; bottom: calc(98px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(16px); background: #000; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; z-index: 110; transition: .22s var(--ease); display: inline-flex; align-items: center; gap: 8px; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast-lottie { width: 18px; height: 18px; display: none; }
+    .voice-assistant-panel { position: fixed; z-index: 84; left: 14px; right: 14px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 520px; margin-left: auto; padding: 14px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 42px rgba(0,0,0,.2); }
+    .voice-assistant-panel[hidden] { display: none; }
+    .voice-assistant-panel [hidden] { display: none !important; }
+    .voice-assistant-head, .voice-assistant-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .voice-assistant-panel textarea { min-height: 74px; resize: vertical; }
+    .voice-assistant-status, .voice-assistant-answer { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; }
+    .voice-assistant-answer { white-space: pre-wrap; max-height: 180px; overflow-y: auto; }
+    @media (min-width: 861px) { .voice-assistant-panel { bottom: 14px; } }
 
     .bottom-nav {
       display: none; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 50;
@@ -320,8 +328,8 @@
     .b-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 9px; border-radius: 999px; }
     .b-btn.active { background: var(--blue-dark); color: #fff; }
     .b-mic { width: 46px; height: 46px; border-radius: 999px; background: var(--blue-dark); color: #fff; display: grid; place-items: center; }
-    .b-mic.on { background: var(--err); }
-    @media (max-width: 860px) { .nav-desktop { display: none; } .bottom-nav { display: flex; } }
+    .b-mic.on, .b-mic[aria-pressed="true"] { background: var(--err); animation: pulseMic 1s infinite; }
+    @media (max-width: 860px) { .nav-desktop, .desktop-voice { display: none; } .bottom-nav { display: flex; } }
 
     .tracking-shell { max-width: 640px; margin: 24px auto; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
     .step-track { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -368,6 +376,9 @@
 
     <div class="top-actions">
       <button type="button" class="btn-ghost" id="btnOpenAuth" onclick="window.SmartCoutureAuthUI && SmartCoutureAuthUI.open('login')">Espace client</button>
+      <button type="button" class="btn-ghost desktop-voice js-voice-assistant" id="btnDesktopVoice" aria-label="Assistant vocal" aria-pressed="false">
+        <i data-lucide="mic" class="ico"></i>Assistant vocal
+      </button>
       <button class="bell-btn" id="btnBell" aria-label="Notifications">
         <i data-lucide="bell" class="ico"></i>
         <span class="bell-badge" id="bellCount">0</span>
@@ -584,16 +595,34 @@
   <nav class="bottom-nav no-print">
     <button class="b-btn active" data-page="accueil"><i data-lucide="home" class="ico"></i><span>Accueil</span></button>
     <button class="b-btn" data-page="studio"><i data-lucide="scissors" class="ico"></i><span>Studio</span></button>
-    <button class="b-mic" id="btnMobileVoice" type="button" aria-label="Assistant vocal"><i data-lucide="mic" class="ico"></i></button>
+    <button class="b-mic js-voice-assistant" id="btnMobileVoice" type="button" aria-label="Assistant vocal" aria-pressed="false"><i data-lucide="mic" class="ico"></i></button>
     <button class="b-btn" data-page="clients"><i data-lucide="users" class="ico"></i><span>Clients</span></button>
     <button class="b-btn" data-page="catalogue"><i data-lucide="book-open" class="ico"></i><span>Catalogue</span></button>
   </nav>
+
+  <section class="voice-assistant-panel no-print" id="voiceAssistantPanel" hidden aria-label="Assistant vocal">
+    <div class="voice-assistant-head">
+      <strong>Assistant vocal</strong>
+      <button class="btn-ghost" id="voiceAssistantClose" type="button" aria-label="Fermer">Fermer</button>
+    </div>
+    <label class="field" for="voiceTranscript" style="margin-top:10px;">
+      <span>Texte reconnu — vérifiez ou corrigez avant l’envoi</span>
+      <textarea class="input" id="voiceTranscript" maxlength="1200" rows="3"></textarea>
+    </label>
+    <span class="voice-assistant-status" id="voiceAssistantStatus" role="status" aria-live="polite"></span>
+    <div class="voice-assistant-actions" style="margin-top:8px;">
+      <button class="btn-ghost" id="voiceStop" type="button" hidden>Arrêter l’écoute</button>
+      <button class="btn-primary" id="voiceSend" type="button">Envoyer à l’assistant</button>
+    </div>
+    <div class="voice-assistant-answer" id="voiceAssistantAnswer" aria-live="polite"></div>
+  </section>
 
   <div class="toast" id="toast">
     <span class="toast-lottie" id="toastLottie" aria-hidden="true"></span>
     <span id="toastText"></span>
   </div>
 
+  <script src="./voice-recognition.js"></script>
   <script>
     const STATUSES = ["Toutes", "Nouvelle commande", "Commande validée", "En confection", "Commande terminée", "Livrée", "Annulée"];
     const MORPH_OPTIONS = {
@@ -719,20 +748,48 @@
       clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
     }
 
-    let activeRec = null;
+    let failedVoiceButton = null;
+    const voiceCallbacks = {
+      onState(listening, button, details) {
+        if (button?.matches(".js-voice-assistant")) {
+          if (!listening && failedVoiceButton === button) {
+            failedVoiceButton = null;
+            return;
+          }
+          if (listening) failedVoiceButton = null;
+          $("#voiceAssistantPanel").hidden = false;
+          $("#voiceStop").hidden = !listening;
+          $("#voiceAssistantStatus").textContent = listening
+            ? "Écoute en cours… Appuyez de nouveau sur le micro ou sur Arrêter."
+            : details?.transcriptReceived
+              ? "Transcription récupérée. Relisez-la puis envoyez-la à l’assistant."
+              : details?.stoppedByUser
+                ? "Écoute arrêtée. Aucune transcription n’a été reçue."
+                : "Aucune transcription reçue. Vérifiez le microphone et réessayez.";
+        } else if (listening) {
+          toast("Écoute en cours. Appuyez encore sur le microphone pour arrêter.");
+        }
+      },
+      onError(message, button) {
+        if (button?.matches(".js-voice-assistant")) {
+          failedVoiceButton = button;
+          $("#voiceAssistantPanel").hidden = false;
+          $("#voiceStop").hidden = true;
+          $("#voiceAssistantStatus").textContent = message;
+        }
+        toast(message);
+      }
+    };
+    const voiceController = window.SmartCoutureVoice?.create(window, voiceCallbacks) || {
+      start(button) {
+        voiceCallbacks.onError("Le module de reconnaissance vocale n’a pas pu être chargé.", button);
+        return false;
+      },
+      stop() { return false; }
+    };
+
     function startVoiceDictation(targetBtn, onTranscript) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { toast("Dictée vocale non supportée sur ce navigateur"); return; }
-      if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; }
-      const rec = new SR();
-      rec.lang = "fr-FR"; rec.interimResults = false; rec.maxAlternatives = 1;
-      activeRec = rec;
-      targetBtn?.classList.add("on");
-      toast("Écoute en cours...");
-      rec.onresult = (ev) => { const tr = ev.results?.[0]?.[0]?.transcript || ""; onTranscript(tr.trim()); };
-      rec.onerror = (ev) => toast(ev.error === "not-allowed" ? "Autorisez le micro dans le navigateur" : "Micro indisponible");
-      rec.onend = () => { targetBtn?.classList.remove("on"); if (activeRec === rec) activeRec = null; };
-      try { rec.start(); } catch (_) { targetBtn?.classList.remove("on"); toast("Impossible d'activer le micro"); }
+      voiceController.start(targetBtn, onTranscript);
     }
 
     function bindMicrophones() {
@@ -742,17 +799,56 @@
       document.querySelectorAll("[data-mic-num]").forEach((btn) => {
         btn.onclick = () => startVoiceDictation(btn, (text) => { const m = text.replace(",", ".").match(/\d+(\.\d+)?/); const inp = $(`#${btn.dataset.micNum}`); if (inp && m) { inp.value = m[0]; inp.dispatchEvent(new Event("input")); } else toast("Aucun chiffre détecté"); });
       });
-      $("#btnMobileVoice").onclick = () => {
-        const btn = $("#btnMobileVoice");
-        startVoiceDictation(btn, (text) => {
-          const q = fold(text);
-          if (q.includes("client")) navigate("clients");
-          else if (q.includes("catalogue") || q.includes("model")) navigate("catalogue");
-          else if (q.includes("commande")) navigate("commandes");
-          else if (q.includes("studio")) navigate("studio");
-          else { $("#globalSearchInput").value = text; toast(`Recherche : ${text}`); }
+      document.querySelectorAll(".js-voice-assistant").forEach((btn) => {
+        btn.onclick = () => {
+          startVoiceDictation(btn, (text) => {
+            $("#voiceAssistantPanel").hidden = false;
+            $("#voiceTranscript").value = text;
+            $("#voiceAssistantStatus").textContent = "Transcription récupérée. Relisez-la puis envoyez-la à l’assistant.";
+            $("#voiceAssistantAnswer").textContent = "";
+          });
+        };
+      });
+      $("#voiceStop").onclick = () => voiceController.stop();
+      $("#voiceAssistantClose").onclick = () => { $("#voiceAssistantPanel").hidden = true; };
+      $("#voiceSend").onclick = sendVoiceAssistantMessage;
+    }
+
+    async function sendVoiceAssistantMessage() {
+      const message = $("#voiceTranscript").value.trim();
+      if (!message) { toast("Dictez ou saisissez une demande avant l’envoi."); return; }
+      const button = $("#voiceSend");
+      button.disabled = true;
+      $("#voiceAssistantStatus").textContent = "L’assistant prépare sa réponse…";
+      $("#voiceAssistantAnswer").textContent = "";
+      try {
+        const client = await window.supabaseReady;
+        if (!client) throw new Error("Supabase est indisponible. Reconnectez-vous puis réessayez.");
+        const { data, error } = await client.auth.getSession();
+        if (error) throw new Error(`Vérification de la session impossible : ${error.message}`);
+        const token = data?.session?.access_token;
+        if (!token) throw new Error("Session expirée. Reconnectez-vous avant d’utiliser l’assistant.");
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ message })
         });
-      };
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || `L’assistant a répondu HTTP ${response.status}.`);
+        if (typeof payload.answer !== "string" || !payload.answer.trim()) throw new Error("L’assistant n’a renvoyé aucune réponse.");
+        $("#voiceAssistantAnswer").textContent = payload.answer;
+        $("#voiceAssistantStatus").textContent = "Réponse reçue.";
+      } catch (error) {
+        console.error("[SmartCouture] Assistant vocal indisponible", { name: error?.name || "Error", status: error?.status || null });
+        $("#voiceAssistantStatus").textContent = error?.name === "TypeError"
+          ? "Connexion réseau indisponible. Vérifiez Internet puis réessayez."
+          : error.message || "La demande n’a pas pu être traitée. Vérifiez le réseau puis réessayez.";
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function pushNotif(category, title, body, targetPage = "commandes") {
@@ -889,10 +985,10 @@
 
     function openSettingsTab(tabKey) {
       state.settingsTab = tabKey;
-      state.settingsMobileDetail = true;
       $("#drawerBackdrop").classList.remove("open");
       $("#accountDrawer").classList.remove("open");
       navigate("parametres");
+      state.settingsMobileDetail = true;
       renderSettings();
     }
 
@@ -1059,30 +1155,54 @@
           <button class="btn-primary" style="margin-top:12px;" id="secSave">Mettre à jour la sécurité</button>`;
         $("#secEmail").value = window.__SmartCoutureUser?.email || "";
         $("#secSave").onclick = async () => {
+          const button = $("#secSave");
           const email = ($("#secEmail").value || "").trim();
           const p1 = $("#secPass").value || "";
           const p2 = $("#secPassConfirm").value || "";
           if (!email) { toast("Email requis"); return; }
-          if (p1 && p1 !== p2) { toast("Les mots de passe ne correspondent pas"); return; }
+          if ((p1 || p2) && !p1) { toast("Saisissez le nouveau mot de passe."); return; }
+          if (p1 !== p2) { toast("Les mots de passe ne correspondent pas"); return; }
           if (p1 && p1.length < 8) { toast("Le mot de passe doit contenir au moins 8 caractères."); return; }
-          const attributes = {};
-          if (email !== window.__SmartCoutureUser?.email) attributes.email = email;
-          if (p1) attributes.password = p1;
-          if (!Object.keys(attributes).length) { toast("Aucune modification de sécurité à enregistrer."); return; }
-          const { data, error } = await window.supabaseClient.auth.updateUser(attributes);
-          if (error) { toast(`Mise à jour impossible : ${error.message}`); return; }
-          if (data.user) window.__SmartCoutureUser = data.user;
-          $("#secPass").value = "";
-          $("#secPassConfirm").value = "";
-          toast(attributes.email ? "Un lien de confirmation a été envoyé à votre adresse e-mail." : "Mot de passe mis à jour.");
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          try {
+            const client = await window.supabaseReady;
+            if (!client) throw new Error("Session Supabase indisponible. Reconnectez-vous puis réessayez.");
+            const { data: sessionData, error: sessionError } = await client.auth.getSession();
+            if (sessionError) throw new Error(`Vérification de la session impossible : ${sessionError.message}`);
+            if (!sessionData?.session?.user) throw new Error("Session expirée. Reconnectez-vous avant de modifier la sécurité.");
+
+            const attributes = {};
+            if (email !== sessionData.session.user.email) attributes.email = email;
+            if (p1) attributes.password = p1;
+            if (!Object.keys(attributes).length) {
+              toast("Aucune modification de sécurité à enregistrer.");
+              return;
+            }
+            const { data, error } = await client.auth.updateUser(attributes);
+            if (error) throw error;
+            if (data.user) window.__SmartCoutureUser = data.user;
+            $("#secPass").value = "";
+            $("#secPassConfirm").value = "";
+            toast(attributes.email ? "Demande acceptée. Confirmez le changement d’adresse depuis l’e-mail reçu." : "Mot de passe mis à jour.");
+          } catch (error) {
+            console.error("[SmartCouture] Mise à jour du compte impossible", {
+              code: error?.code || null,
+              status: error?.status || null
+            });
+            toast(`Mise à jour impossible : ${error.message || "réessayez."}`);
+          } finally {
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+          }
         };
       } else if (state.settingsTab === "abonnement") {
         el.innerHTML = `
           <h3 style="margin-bottom:10px;">Mon abonnement</h3>
-          <div class="form-grid">${state.plans.map(p => `<div class="card" style="background:var(--surface);"><strong>${p.name}</strong><div style="font-size:18px;font-weight:700;margin:6px 0;">${fmtFCFA(p.price)} / ${p.period}</div><div style="font-size:12px;color:var(--muted);">Max ${p.maxClients} clients · ${p.maxModels} modèles</div><button class="${state.atelier.planId === p.id ? "btn-ghost" : "btn-primary"}" style="margin-top:10px;" data-plan="${p.id}">${state.atelier.planId === p.id ? "Formule active" : "Choisir"}</button></div>`).join("")}</div>
+          <div class="form-grid">${state.plans.map(p => `<div class="card" style="background:var(--surface);"><strong>${p.name}</strong><div style="font-size:18px;font-weight:700;margin:6px 0;">${fmtFCFA(p.price)} / ${p.period}</div><div style="font-size:12px;color:var(--muted);">Max ${p.maxClients} clients · ${p.maxModels} modèles</div></div>`).join("")}</div>
+          <p style="font-size:13px;color:var(--muted);margin-top:12px;">Tarifs indicatifs : la souscription et le paiement ne sont pas encore disponibles dans l’application.</p>
           <h4 style="margin:14px 0 8px;">Factures d'abonnement</h4>
           <div class="list-stack">${state.atelier.invoices.map(f => `<div class="row-card"><span>${f.id} · ${f.date}</span><strong>${fmtFCFA(f.amount)}</strong><span class="badge">${f.status}</span></div>`).join("")}</div>`;
-        el.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => { state.atelier.planId = b.dataset.plan; pushNotif("Abonnement", "Formule mise à jour", `Nouvelle formule : ${b.dataset.plan}`, "parametres"); saveState(); renderProfile(); renderSettings(); });
       } else if (state.settingsTab === "aide") {
         el.innerHTML = `
           <h3 style="margin-bottom:10px;">Aide & FAQ</h3>
@@ -1103,7 +1223,35 @@
           <div class="field" style="margin-top:10px;"><label>Photo / Logo</label><input type="file" accept="image/*" id="sLogo" /></div>
           <button class="btn-primary" style="margin-top:12px;" id="sSave">Enregistrer</button>`;
         $("#sLogo").onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { state.atelier.logoUrl = fr.result; renderProfile(); }; fr.readAsDataURL(f); };
-        $("#sSave").onclick = () => { state.atelier.name = $("#sName").value.trim() || state.atelier.name; state.atelier.tailorName = $("#sTailor").value.trim(); state.atelier.whatsapp = $("#sWa").value.trim(); state.atelier.address = $("#sAddr").value.trim(); saveState(); renderProfile(); renderHome(); toast("Profil enregistré"); };
+        $("#sSave").onclick = async () => {
+          const button = $("#sSave");
+          const previous = {
+            name: state.atelier.name,
+            tailorName: state.atelier.tailorName,
+            whatsapp: state.atelier.whatsapp,
+            address: state.atelier.address,
+            logoUrl: state.atelier.logoUrl
+          };
+          state.atelier.name = $("#sName").value.trim() || state.atelier.name;
+          state.atelier.tailorName = $("#sTailor").value.trim();
+          state.atelier.whatsapp = $("#sWa").value.trim();
+          state.atelier.address = $("#sAddr").value.trim();
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          try {
+            await persistWorkspace();
+            renderProfile();
+            renderHome();
+            toast("Profil enregistré.");
+          } catch (error) {
+            Object.assign(state.atelier, previous);
+            console.error("[SmartCouture] Enregistrement du profil impossible", error);
+            toast(`Enregistrement impossible : ${error.message}`);
+          } finally {
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+          }
+        };
       }
       refreshIcons();
     }
