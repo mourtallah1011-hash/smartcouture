@@ -676,14 +676,12 @@
     return client;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    window.SmartCoutureAuthReady = startAuth().catch((error) => {
-      console.error("[SmartCouture] Initialisation de l'authentification impossible", error);
-      if (window.SMARTCOUTURE_LOGIN_PAGE) {
-        SmartCoutureAuthUI.open("login");
-        SmartCoutureAuthUI.showAlert("login", error.message, "error");
-      }
-      return null;
-    });
+  window.SmartCoutureAuthReady = startAuth().catch((error) => {
+    console.error("[SmartCouture] Initialisation de l'authentification impossible", error);
+    if (window.SMARTCOUTURE_LOGIN_PAGE) {
+      SmartCoutureAuthUI.open("login");
+      SmartCoutureAuthUI.showAlert("login", error.message, "error");
+    }
+    return null;
   });
 })();
