@@ -5,6 +5,21 @@
     { "source": "/dashboard.html", "destination": "/api/dashboard" },
     { "source": "/suivi", "destination": "/tracking.html" }
   ],
+  "headers": [
+    {
+      "source": "/service-worker.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }
+  ],
   "functions": {
     "api/dashboard.js": {
       "includeFiles": "dashboard.html"
