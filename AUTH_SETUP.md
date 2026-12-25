@@ -89,3 +89,5 @@ Administration depuis Supabase :
 6. Dans SmartCouture, utiliser **Actualiser** dans Catalogue. Le catalogue est également rechargé à l’ouverture de cette section après 30 minutes. Aucun redéploiement Vercel n’est nécessaire après la migration initiale. Les URLs signées des photos expirent après une heure et ne sont pas mises en cache par le Service Worker.
 
 Les nouveaux noms de catégories ou styles ne sont pas préremplis par le code : cela évite de publier des appellations ou images sans validation. Les fichiers d’atelier déjà présents dans le workspace restent privés et distincts de cette bibliothèque commune.
+
+Les photos facultatives de tissu attachées aux commandes restent elles aussi privées : elles sont téléversées dans **Storage → user-files**, sous un chemin commençant par l’UUID du propriétaire, puis référencées dans `user_files` et dans la commande de son workspace. Formats admis : JPEG, PNG et WebP, 8 Mo maximum. Elles ne sont jamais placées dans `library-assets`.

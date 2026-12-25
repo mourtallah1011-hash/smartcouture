@@ -152,6 +152,16 @@
     .atelier-banner .btn-primary { background: #fff; color: #000; }
     .atelier-banner .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
 
+    .home-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .home-stat-card { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .home-stat-label { color: var(--muted); font-size: 12px; }
+    .home-stat-value { margin-top: 5px; font: 800 24px/1 'Syne', sans-serif; }
+    .recent-models { display: flex; gap: 10px; overflow-x: auto; }
+    .recent-model-card { display: flex; align-items: center; gap: 9px; min-width: 190px; max-width: 250px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-align: left; }
+    .recent-model-card img { width: 52px; height: 62px; object-fit: contain; border-radius: 8px; background: var(--surface); }
+    .recent-model-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; }
+    @media (max-width: 700px) { .home-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
     .quick-shortcuts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 920px) { .quick-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 540px) { .quick-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -306,6 +316,12 @@
     /* Visuel commande : photo + carrés mensurations */
     .order-visual-hero { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
     .order-model-thumb { width: 112px; height: 136px; border-radius: 12px; object-fit: contain; background: var(--surface); }
+    .order-fabric-photo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .order-fabric-photo img { width: 76px; height: 76px; object-fit: contain; border-radius: 10px; background: #fff; }
+    .order-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .order-progress-step { min-width: 0; padding: 10px 8px; border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 11px; line-height: 1.35; text-align: center; }
+    .order-progress-step.done { background: var(--blue-dark); color: #fff; }
+    @media (max-width: 500px) { .order-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .measures-squares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     @media (max-width: 500px) { .measures-squares { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .measure-square { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 3px; }
@@ -442,6 +458,12 @@
         <button class="shortcut-btn" id="btnShortcutParams"><div class="shortcut-icon"><i data-lucide="sliders-horizontal" class="ico"></i></div><strong>Paramètres</strong><span>Profil & compte</span></button>
       </div>
 
+      <div class="home-stat-grid" id="homeStats" aria-label="Résumé des commandes"></div>
+      <div class="card">
+        <strong style="font-size:17px;">Modèles récemment utilisés</strong>
+        <div class="recent-models" id="recentModels" style="margin-top:10px;"></div>
+      </div>
+
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <div>
@@ -504,6 +526,8 @@
             <div class="form-grid">
               <div class="field"><label>Type de vêtement</label><input class="input" id="stType" value="Grand boubou" /></div>
               <div class="field"><label>Tissu</label><input class="input" id="stTissu" value="Bazin riche" /></div>
+              <div class="field"><label>Référence du tissu (facultative)</label><input class="input" id="stTissuRef" /></div>
+              <div class="field"><label>Photo du tissu (facultative, JPEG/PNG/WebP, 8 Mo max.)</label><input class="input" id="stFabricPhoto" type="file" accept="image/jpeg,image/png,image/webp" /></div>
               <div class="field"><label>Prix total (FCFA)</label><input class="input num" type="number" id="stTotal" value="50000" min="0" /></div>
               <div class="field"><label>Acompte versé (FCFA)</label><input class="input num" type="number" id="stDeposit" value="20000" min="0" /></div>
               <div class="field"><label>Reste à payer (FCFA)</label><input class="input num" id="stDue" readonly /></div>
@@ -637,6 +661,8 @@
 
   <script src="./voice-recognition.js"></script>
   <script src="./shared-library.js"></script>
+  <script src="./order-progress.js"></script>
+  <script src="./order-media.js"></script>
   <script>
     const STATUSES = ["Toutes", "Nouvelle commande", "Commande validée", "En confection", "Commande terminée", "Livrée", "Annulée"];
     const PLANS = [
@@ -1068,6 +1094,33 @@
       $("#homeVoiceover").textContent = `« Voix off : ${state.atelier.tailorName} — chaque commande compte, chaque détail brille. »`;
       $("#homeMeta").textContent = `${state.atelier.region} · WhatsApp ${state.atelier.whatsapp} · ${plan.name}`;
 
+      const activeOrders = state.orders.filter((order) => !["Commande terminée", "Livrée", "Annulée"].includes(order.statut));
+      const pendingOrders = state.orders.filter((order) => ["Nouvelle commande", "Commande validée"].includes(order.statut));
+      const completedOrders = state.orders.filter((order) => ["Commande terminée", "Livrée"].includes(order.statut));
+      const urgentOrders = activeOrders.filter((order) => ["late", "soon"].includes(getOrderAlert(order).cls));
+      const statistics = [
+        ["En cours", activeOrders.length],
+        ["En attente", pendingOrders.length],
+        ["Terminées", completedOrders.length],
+        ["Urgentes", urgentOrders.length]
+      ];
+      $("#homeStats").innerHTML = statistics.map(([label, count]) => `<article class="home-stat-card"><div class="home-stat-label">${label}</div><div class="home-stat-value">${count}</div></article>`).join("");
+
+      const recentModels = [];
+      const seenModelNames = new Set();
+      for (const order of state.orders) {
+        const name = order.modelName || order.type;
+        if (!name || seenModelNames.has(name)) continue;
+        seenModelNames.add(name);
+        const catalogModel = catalogModels().find((model) => model.id === order.modelLibraryItemId || model.name === name);
+        const photo = order.modelPhotoUrl || catalogModel?.photoUrl || "";
+        recentModels.push({ name, photo });
+        if (recentModels.length === 6) break;
+      }
+      $("#recentModels").innerHTML = recentModels.length
+        ? recentModels.map((model) => `<div class="recent-model-card">${model.photo ? `<img src="${escapeHtml(model.photo)}" alt="" loading="lazy" decoding="async" />` : ""}<span class="recent-model-name">${escapeHtml(model.name)}</span></div>`).join("")
+        : `<span class="pin-sub">Aucun modèle n’est associé aux commandes enregistrées.</span>`;
+
       const latest = state.orders.slice(0, 8);
       $("#recentOrders").innerHTML = latest.map(o => {
         const c = state.clients.find(x => x.id === o.clientId);
@@ -1178,6 +1231,8 @@
       const c = state.clients.find(x => x.id === o.clientId) || {};
       let modelPhoto = o.modelPhotoUrl || state.catalog.find(m => m.name === o.modelName)?.photoUrl || "";
       let modelPhotoError = "";
+      let fabricPhoto = "";
+      let fabricPhotoError = "";
       if (!modelPhoto && o.modelStoragePath) {
         try {
           const { data, error } = await window.supabaseClient.storage
@@ -1191,7 +1246,29 @@
         }
       }
       modelPhoto ||= state.sharedCatalog.find((model) => model.id === o.modelLibraryItemId)?.photoUrl || state.atelier.logoUrl || "";
+      if (o.fabricPhotoPath) {
+        try {
+          const { data, error } = await window.supabaseClient.storage
+            .from("user-files")
+            .createSignedUrl(o.fabricPhotoPath, 3600);
+          if (error) throw error;
+          fabricPhoto = data?.signedUrl || "";
+        } catch (error) {
+          fabricPhotoError = "La photo privée du tissu est temporairement indisponible.";
+          console.error("[SmartCouture] Photo de tissu inaccessible", error?.message || error?.name || "Error");
+        }
+      }
       const ms = o.measurementsSnapshot || {};
+      const progressIndex = window.SmartCoutureOrderProgress?.getStageIndex(o.statut) ?? null;
+      const paymentTotal = Number(o.total) || 0;
+      const paymentReceived = paidSum(o);
+      const paymentRemaining = dueSum(o);
+      const paymentStatus = paymentTotal <= 0
+        ? "Montant non renseigné"
+        : paymentRemaining === 0 && paymentReceived > 0
+          ? "Réglée"
+          : paymentReceived > 0 ? "Paiement partiel" : "Non réglée";
+      const payments = Array.isArray(o.payments) ? o.payments : [];
       const box = $("#modalBox");
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1204,6 +1281,7 @@
         </div>
         ${showWaPrompt ? `<div class="badge">Commande enregistrée. Vous pouvez envoyer la facture sur WhatsApp.</div>` : ""}
         ${modelPhotoError ? `<p role="status" class="error">${modelPhotoError}</p>` : ""}
+        ${fabricPhotoError ? `<p role="status" class="error">${fabricPhotoError}</p>` : ""}
 
         <div class="order-visual-hero">
           ${modelPhoto ? `<img src="${escapeHtml(modelPhoto)}" alt="${escapeHtml(o.modelName || o.type)}" class="order-model-thumb" decoding="async" />` : `<div class="order-model-thumb" style="display:grid;place-items:center;color:#fff;font-size:11px;">Modèle</div>`}
@@ -1211,9 +1289,28 @@
             <strong>Informations</strong>
             <div><strong>Tailleur :</strong> ${state.atelier.tailorName} · ${state.atelier.name}</div>
             <div><strong>Client :</strong> ${c.prenom || ""} ${c.nom || ""} · ${c.tel || ""}</div>
-            <div><strong>Total :</strong> ${fmtFCFA(o.total)} · <strong>Reste :</strong> ${fmtFCFA(dueSum(o))}</div>
+            <div><strong>Commande créée :</strong> ${escapeHtml(o.createdAt || "Date non renseignée")}</div>
+            <div><strong>Livraison prévue :</strong> ${escapeHtml(o.livraison || "Date non renseignée")}</div>
+            <div><strong>Total :</strong> ${fmtFCFA(paymentTotal)} · <strong>Payé :</strong> ${fmtFCFA(paymentReceived)} · <strong>Solde :</strong> ${fmtFCFA(paymentRemaining)}</div>
+            <div><strong>Paiement :</strong> ${paymentStatus}</div>
           </div>
         </div>
+
+        <div class="order-fabric-photo">
+          ${fabricPhoto ? `<img src="${escapeHtml(fabricPhoto)}" alt="Photo du tissu ${escapeHtml(o.tissu || "")}" decoding="async" />` : ""}
+          <div><strong>Tissu :</strong> ${escapeHtml(o.tissu || "Non renseigné")}${o.tissuReference ? `<div><strong>Référence :</strong> ${escapeHtml(o.tissuReference)}</div>` : ""}${o.fabricPhotoName ? `<div>${escapeHtml(o.fabricPhotoName)}</div>` : !o.fabricPhotoPath ? `<div class="pin-sub">Aucune photo de tissu enregistrée.</div>` : ""}</div>
+        </div>
+
+        ${progressIndex === null
+          ? `<p role="status" class="pin-sub">${o.statut === "Annulée" ? "Commande annulée; aucune progression de confection n’est affichée." : "Progression indisponible pour ce statut."}</p>`
+          : `<ol class="order-progress" aria-label="Progression de confection">${window.SmartCoutureOrderProgress.STAGES.map((stage, index) => `<li class="order-progress-step ${index <= progressIndex ? "done" : ""}" ${index === progressIndex ? 'aria-current="step"' : ""}>${index + 1}. ${escapeHtml(stage)}</li>`).join("")}</ol>`}
+
+        <section aria-label="Historique des paiements">
+          <strong>Historique des paiements</strong>
+          ${payments.length
+            ? `<ul>${payments.map((payment) => `<li>${escapeHtml(payment.date || "Date non renseignée")} · ${fmtFCFA(payment.amount)}${payment.mode ? ` · ${escapeHtml(payment.mode)}` : ""}</li>`).join("")}</ul>`
+            : `<p class="pin-sub">Aucun paiement enregistré.</p>`}
+        </section>
 
         <div class="measures-squares">
           <div class="measure-square"><span>Épaules</span><strong>${ms.epaules || "—"} cm</strong></div>
@@ -1530,17 +1627,30 @@
       };
     };
 
-    $("#btnSaveOrder").onclick = () => {
+    $("#btnSaveOrder").onclick = async () => {
       const prenom = ($("#stPrenom").value || "").trim(), nom = ($("#stNom").value || "").trim();
       if (!prenom || !nom) { toast("Prénom et nom requis"); return; }
+      const saveButton = $("#btnSaveOrder");
+      saveButton.disabled = true;
+      try {
       const tel = ($("#stTel").value || "").trim();
       let client = state.clientMode === "existing" ? state.clients.find(c => c.id === $("#studioClientSelect").value) : null;
-      if (!client) { client = { id: `CL-${Date.now()}`, prenom, nom, tel, adresse: $("#stAdresse").value.trim(), mesures: {} }; state.clients.unshift(client); }
+      const newClient = !client;
+      if (newClient) client = { id: `CL-${Date.now()}`, prenom, nom, tel, adresse: $("#stAdresse").value.trim(), mesures: {} };
       const mesures = { epaules: Number($("#mEpaules").value) || 0, poitrine: Number($("#mPoitrine").value) || 0, taille: Number($("#mTaille").value) || 0, manche: Number($("#mManche").value) || 0 };
+      const trackingToken = `trk_${crypto.randomUUID()}`;
+      const fabricFile = $("#stFabricPhoto").files?.[0] || null;
+      const fabricPhoto = await window.SmartCoutureOrderMedia.uploadFabricPhoto(
+        window.supabaseClient,
+        window.__SmartCoutureUser?.id,
+        trackingToken,
+        fabricFile
+      );
       const order = {
-        id: `CMD-${Math.floor(200 + Math.random() * 799)}`, atelierId: state.atelier.id, trackingToken: `trk_${crypto.randomUUID()}`,
+        id: `CMD-${Math.floor(200 + Math.random() * 799)}`, atelierId: state.atelier.id, trackingToken,
         clientId: client.id, invoiceNumber: `INV-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10),
         livraison: $("#stLivraison").value || "", type: $("#stType").value || "Sur-mesure", tissu: $("#stTissu").value || "Bazin",
+        tissuReference: $("#stTissuRef").value.trim(), fabricPhotoPath: fabricPhoto?.path || "", fabricPhotoName: fabricPhoto?.name || "",
         statut: "Nouvelle commande", modelName: state.selectedModel?.name || $("#stType").value,
         modelPhotoUrl: state.selectedModel?.origin === "shared" ? "" : state.selectedModel?.photoUrl || "",
         modelStoragePath: state.selectedModel?.origin === "shared" ? state.selectedModel.storagePath || "" : "",
@@ -1549,9 +1659,17 @@
         payments: (Number($("#stDeposit").value) || 0) > 0 ? [{ date: new Date().toISOString().slice(0, 10), amount: Number($("#stDeposit").value), mode: "Espèces" }] : [],
         measurementsSnapshot: mesures
       };
+      if (newClient) state.clients.unshift(client);
       state.orders.unshift(order);
       pushNotif("Commandes", `Nouvelle commande ${order.id}`, `${prenom} ${nom} — ${order.type}`, "commandes");
+      $("#stFabricPhoto").value = "";
       saveState(); renderAll(); openOrderModal(order.id, true);
+      } catch (error) {
+        console.error("[SmartCouture] Enregistrement de la commande impossible", error);
+        toast(error.message || "La commande n’a pas pu être enregistrée.");
+      } finally {
+        saveButton.disabled = false;
+      }
     };
 
     $("#catUpload").onchange = async (e) => {
