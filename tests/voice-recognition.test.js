@@ -46,6 +46,27 @@ test("voice controller starts French speech recognition and returns final transc
   assert.deepEqual(transcripts, ["Bonjour SmartCouture"]);
 });
 
+test("voice controller supports Safari's webkit-prefixed recognition API", () => {
+  let recognition;
+  class WebkitRecognition {
+    constructor() { recognition = this; }
+    start() {}
+    stop() {}
+  }
+  const transcripts = [];
+  const controller = create({
+    webkitSpeechRecognition: WebkitRecognition,
+    location: { hostname: "example.com" },
+    isSecureContext: true
+  });
+  assert.equal(controller.start(fakeButton(), (text) => transcripts.push(text)), true);
+  recognition.onresult({
+    resultIndex: 0,
+    results: [Object.assign([{ transcript: "Bonjour depuis Safari" }], { isFinal: true })]
+  });
+  assert.deepEqual(transcripts, ["Bonjour depuis Safari"]);
+});
+
 test("voice controller reports unsupported browsers and recognition network errors", () => {
   const messages = [];
   const unsupported = create({ location: { hostname: "example.com" } }, { onError: (message) => messages.push(message) });
