@@ -203,7 +203,7 @@
     .pin-card { break-inside: avoid; margin-bottom: 14px; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid var(--line); display: inline-block; width: 100%; }
     @media (max-width: 720px) { .pin-card { margin-bottom: 10px; border-radius: 16px; } }
     .pin-media { position: relative; cursor: pointer; background: var(--surface); }
-    .pin-media img { width: 100%; height: auto; min-height: 150px; max-height: 440px; object-fit: cover; display: block; }
+    .pin-media img { width: 100%; height: auto; min-height: 150px; max-height: 440px; object-fit: contain; display: block; }
     .pin-more { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #fff; display: grid; place-items: center; }
     .pin-meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
     .pin-title { font-size: 13px; font-weight: 700; }
@@ -251,7 +251,7 @@
     .studio-grid { display: grid; grid-template-columns: 330px 1fr; gap: 14px; align-items: start; }
     @media (max-width: 980px) { .studio-grid { grid-template-columns: 1fr; } }
     .stage-box { min-height: 360px; border-radius: 14px; overflow: hidden; background: #0F1419; display: grid; place-items: center; cursor: pointer; }
-    .stage-box img { width: 100%; height: 360px; object-fit: cover; }
+    .stage-box img { width: 100%; height: 360px; object-fit: contain; }
     .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .step-pill { padding: 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 700; text-align: center; }
     .step-pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
@@ -305,7 +305,7 @@
 
     /* Visuel commande : photo + carrés mensurations */
     .order-visual-hero { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
-    .order-model-thumb { width: 112px; height: 136px; border-radius: 12px; object-fit: cover; background: #0F1419; }
+    .order-model-thumb { width: 112px; height: 136px; border-radius: 12px; object-fit: contain; background: var(--surface); }
     .measures-squares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     @media (max-width: 500px) { .measures-squares { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .measure-square { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 3px; }
@@ -560,8 +560,12 @@
       <div class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="toolbar" style="justify-content:space-between;">
           <h2 style="font-size:18px;">Catalogue</h2>
-          <label class="btn-primary" style="cursor:pointer;"><i data-lucide="upload" class="ico"></i>Ajouter modèle<input type="file" accept="image/*" multiple id="catUpload" hidden /></label>
+          <div class="toolbar">
+            <button type="button" class="btn-ghost" id="catalogRefresh" aria-label="Actualiser le catalogue">Actualiser</button>
+            <label class="btn-primary" style="cursor:pointer;"><i data-lucide="upload" class="ico"></i>Ajouter modèle atelier<input type="file" accept="image/*" multiple id="catUpload" hidden /></label>
+          </div>
         </div>
+        <p id="catalogStatus" role="status" aria-live="polite" style="margin:0;color:var(--muted);font-size:12px;">Modèles partagés gérés dans Supabase · Table Editor → library_items · Photos → Storage → library-assets.</p>
 
         <div class="morph-bar" id="catMorphBar">
           <button class="morph-btn" data-morph="Femme"><span>Femme</span><i data-lucide="chevron-down" class="ico"></i></button>
@@ -578,6 +582,10 @@
         </div>
 
         <input class="input" id="catSearch" placeholder="Rechercher un modèle, référence..." />
+        <div class="toolbar">
+          <select class="input" id="catStyleFilter" aria-label="Filtrer par style"><option value="">Tous les styles</option></select>
+          <select class="input" id="catOccasionFilter" aria-label="Filtrer par occasion"><option value="">Toutes les occasions</option></select>
+        </div>
       </div>
       <div class="catalog-masonry" id="catalogGrid"></div>
     </section>
@@ -628,13 +636,9 @@
   </div>
 
   <script src="./voice-recognition.js"></script>
+  <script src="./shared-library.js"></script>
   <script>
     const STATUSES = ["Toutes", "Nouvelle commande", "Commande validée", "En confection", "Commande terminée", "Livrée", "Annulée"];
-    const MORPH_OPTIONS = {
-      Femme: ["Boubous", "Grands boubous", "Robes", "Ensembles", "Tenues traditionnelles", "Autres modèles"],
-      Homme: ["Grands boubous", "Boubous", "Chemises", "Pantalons", "Costumes", "Tenues traditionnelles", "Autres modèles"],
-      Enfant: ["Ensembles", "Boubous", "Robes", "Chemises", "Tenues traditionnelles", "Autres modèles"]
-    };
     const PLANS = [
       { id: "mensuel", name: "Ndèye-Sàñse (Mensuel)", price: 3900, period: "1 mois", maxClients: 150, maxModels: 200 },
       { id: "trimestriel", name: "Kàddu-Njaboot (Trimestriel)", price: 10500, period: "3 mois", maxClients: 500, maxModels: 600 },
@@ -672,14 +676,67 @@
       clients: [],
       orders: [],
       catalog: [],
+      sharedCatalog: [],
+      favoriteModelIds: new Set(),
+      catalogError: "",
       notifications: []
     };
 
     const $ = (s) => document.querySelector(s);
     const fold = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+    const catalogModels = () => [...state.sharedCatalog, ...state.catalog];
+    const modelAudience = (model) => model.origin === "shared" ? model.morph : (model.morph || "Femme");
+    let sharedCatalogLoadedAt = 0;
+    let sharedCatalogRefreshPromise = null;
     const fmtFCFA = (n) => `${(Number(n) || 0).toLocaleString("fr-FR")} FCFA`;
     const paidSum = (o) => (o.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const dueSum = (o) => Math.max(0, (Number(o.total) || 0) - paidSum(o));
+
+    async function refreshSharedCatalog(announce = false) {
+      if (sharedCatalogRefreshPromise) return sharedCatalogRefreshPromise;
+      const client = window.supabaseClient;
+      const user = window.__SmartCoutureUser;
+      if (!client || !user || !window.SmartCoutureLibrary) {
+        state.catalogError = "La bibliothèque Supabase n’est pas disponible dans cette session.";
+        throw new Error(state.catalogError);
+      }
+
+      sharedCatalogRefreshPromise = (async () => {
+        const { items, favoriteIds } = await window.SmartCoutureLibrary.load(client, user.id);
+        state.sharedCatalog = items;
+        state.favoriteModelIds = favoriteIds;
+        state.catalogError = "";
+        sharedCatalogLoadedAt = Date.now();
+        if (announce) toast("Catalogue commun actualisé.");
+      })();
+      try {
+        await sharedCatalogRefreshPromise;
+      } finally {
+        sharedCatalogRefreshPromise = null;
+      }
+    }
+
+    async function toggleCatalogFavorite(item) {
+      const user = window.__SmartCoutureUser;
+      const client = window.supabaseClient;
+      if (!user || !client) {
+        toast("Connectez-vous pour gérer vos favoris.");
+        return;
+      }
+      const isFavorite = state.favoriteModelIds.has(item.id);
+      try {
+        await window.SmartCoutureLibrary.setFavorite(client, user.id, item.id, !isFavorite);
+        if (isFavorite) state.favoriteModelIds.delete(item.id);
+        else state.favoriteModelIds.add(item.id);
+        renderAll();
+      } catch (error) {
+        console.error("[SmartCouture] Mise à jour du favori impossible", error);
+        toast(error.message);
+      }
+    }
 
     function formatWhatsAppPhone(raw) {
       const digits = (raw || "").replace(/\D/g, "");
@@ -986,6 +1043,13 @@
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
       document.querySelectorAll(".b-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
       renderAll();
+      if (page === "catalogue" && Date.now() - sharedCatalogLoadedAt > 30 * 60 * 1000) {
+        refreshSharedCatalog().then(renderAll).catch((error) => {
+          state.catalogError = error.message;
+          console.error("[SmartCouture] Actualisation du catalogue impossible", error);
+          renderAll();
+        });
+      }
     }
 
     function openSettingsTab(tabKey) {
@@ -1059,34 +1123,74 @@
       };
     }
 
-    function openCatalogLightbox(modelId) {
-      const m = state.catalog.find(x => x.id === modelId); if (!m) return;
-      const gallery = Array.isArray(m.photos) && m.photos.length ? m.photos : [m.photoUrl].filter(Boolean);
+    function openCatalogLightbox(modelId, visibleModels = catalogModels()) {
+      const models = visibleModels;
+      let modelIndex = models.findIndex((model) => model.id === modelId);
+      if (modelIndex < 0) return;
+      let m = models[modelIndex];
+      let gallery = Array.isArray(m.photos) && m.photos.length ? m.photos : [m.photoUrl].filter(Boolean);
       let activeIdx = 0;
       const box = $("#modalBox");
+      function selectModel(index) {
+        modelIndex = index;
+        m = models[modelIndex];
+        gallery = Array.isArray(m.photos) && m.photos.length ? m.photos : [m.photoUrl].filter(Boolean);
+        activeIdx = 0;
+        draw();
+      }
       function draw() {
         const src = gallery[activeIdx] || "";
+        const previous = models[modelIndex - 1];
+        const next = models[modelIndex + 1];
+        const favorite = m.origin === "shared" && state.favoriteModelIds.has(m.id);
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div><h3>${m.name}</h3><div style="font-size:12px;color:var(--muted);">${m.morph || "Femme"} · ${m.category || "Autres modèles"} · ${m.ref || m.id}</div></div>
+            <div><h3>${escapeHtml(m.name)}</h3><div style="font-size:12px;color:var(--muted);">${escapeHtml(m.morph || "À classer")} · ${escapeHtml(m.category || "À classer")} · ${escapeHtml(m.ref || m.id)}</div></div>
             <button class="btn-ghost" id="mClose"><i data-lucide="x" class="ico"></i></button>
           </div>
-          ${src ? `<img src="${src}" alt="${m.name}" style="width:100%;max-height:420px;object-fit:contain;border-radius:14px;background:var(--surface);" />` : ""}
-          ${gallery.length > 1 ? `<div class="lightbox-thumbs">${gallery.map((g, i) => `<img src="${g}" class="${i === activeIdx ? "active" : ""}" data-thumb="${i}" />`).join("")}</div>` : ""}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-primary" id="btnUseModel"><i data-lucide="scissors" class="ico"></i>Utiliser ce modèle</button><button class="btn-ghost" id="btnCloseLight">Fermer</button></div>`;
+          ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(m.name)}" style="width:100%;max-height:min(65vh,620px);object-fit:contain;border-radius:14px;background:var(--surface);" />` : ""}
+          ${gallery.length > 1 ? `<div class="lightbox-thumbs">${gallery.map((image, i) => `<img src="${escapeHtml(image)}" alt="${escapeHtml(m.name)} ${i + 1}" class="${i === activeIdx ? "active" : ""}" data-thumb="${i}" loading="lazy" />`).join("")}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${previous ? `<button class="btn-ghost" id="btnPrevModel" aria-label="Modèle précédent">Précédent</button>` : ""}
+            ${next ? `<button class="btn-ghost" id="btnNextModel" aria-label="Modèle suivant">Suivant</button>` : ""}
+            <button class="btn-primary" id="btnUseModel"><i data-lucide="scissors" class="ico"></i>Utiliser ce modèle</button>
+            ${m.origin === "shared" ? `<button class="btn-ghost" id="btnLightboxFavorite" aria-pressed="${favorite}">${favorite ? "Retirer des favoris" : "Ajouter aux favoris"}</button>` : ""}
+            <button class="btn-ghost" id="btnCloseLight">Fermer</button>
+          </div>
+          ${m.style || m.occasion || m.description || m.imageSource || m.imageLicense ? `<div class="pin-sub" style="display:block;margin-top:8px;">${m.style ? `<p><strong>Style :</strong> ${escapeHtml(m.style)}</p>` : ""}${m.occasion ? `<p><strong>Occasion :</strong> ${escapeHtml(m.occasion)}</p>` : ""}${m.description ? `<p>${escapeHtml(m.description)}</p>` : ""}${m.imageSource ? `<p><strong>Source photo :</strong> ${escapeHtml(m.imageSource)}</p>` : ""}${m.imageLicense ? `<p><strong>Licence :</strong> ${escapeHtml(m.imageLicense)}</p>` : ""}</div>` : ""}`;
         refreshIcons();
         $("#mClose").onclick = $("#btnCloseLight").onclick = () => $("#modalBackdrop").classList.remove("open");
         $("#btnUseModel").onclick = () => { state.selectedModel = { ...m, photoUrl: src }; $("#modalBackdrop").classList.remove("open"); navigate("studio"); };
+        if (previous) $("#btnPrevModel").onclick = () => selectModel(modelIndex - 1);
+        if (next) $("#btnNextModel").onclick = () => selectModel(modelIndex + 1);
+        if (m.origin === "shared") $("#btnLightboxFavorite").onclick = async () => {
+          await toggleCatalogFavorite(m);
+          draw();
+        };
         box.querySelectorAll("[data-thumb]").forEach(t => t.onclick = () => { activeIdx = Number(t.dataset.thumb); draw(); });
       }
       draw();
       $("#modalBackdrop").classList.add("open");
     }
 
-    function openOrderModal(orderId, showWaPrompt = false) {
+    async function openOrderModal(orderId, showWaPrompt = false) {
       const o = state.orders.find(x => x.id === orderId); if (!o) return;
       const c = state.clients.find(x => x.id === o.clientId) || {};
-      const modelPhoto = o.modelPhotoUrl || state.catalog.find(m => m.name === o.modelName)?.photoUrl || state.atelier.logoUrl || "";
+      let modelPhoto = o.modelPhotoUrl || state.catalog.find(m => m.name === o.modelName)?.photoUrl || "";
+      let modelPhotoError = "";
+      if (!modelPhoto && o.modelStoragePath) {
+        try {
+          const { data, error } = await window.supabaseClient.storage
+            .from("library-assets")
+            .createSignedUrl(o.modelStoragePath, 3600);
+          if (error) throw error;
+          modelPhoto = data?.signedUrl || "";
+        } catch (error) {
+          modelPhotoError = "La photo du modèle est temporairement indisponible.";
+          console.error("[SmartCouture] Photo de commande inaccessible", error?.message || error?.name || "Error");
+        }
+      }
+      modelPhoto ||= state.sharedCatalog.find((model) => model.id === o.modelLibraryItemId)?.photoUrl || state.atelier.logoUrl || "";
       const ms = o.measurementsSnapshot || {};
       const box = $("#modalBox");
       box.innerHTML = `
@@ -1099,9 +1203,10 @@
           </div>
         </div>
         ${showWaPrompt ? `<div class="badge">Commande enregistrée. Vous pouvez envoyer la facture sur WhatsApp.</div>` : ""}
+        ${modelPhotoError ? `<p role="status" class="error">${modelPhotoError}</p>` : ""}
 
         <div class="order-visual-hero">
-          ${modelPhoto ? `<img src="${modelPhoto}" alt="${o.modelName || o.type}" class="order-model-thumb" />` : `<div class="order-model-thumb" style="display:grid;place-items:center;color:#fff;font-size:11px;">Modèle</div>`}
+          ${modelPhoto ? `<img src="${escapeHtml(modelPhoto)}" alt="${escapeHtml(o.modelName || o.type)}" class="order-model-thumb" decoding="async" />` : `<div class="order-model-thumb" style="display:grid;place-items:center;color:#fff;font-size:11px;">Modèle</div>`}
           <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
             <strong>Informations</strong>
             <div><strong>Tailleur :</strong> ${state.atelier.tailorName} · ${state.atelier.name}</div>
@@ -1287,21 +1392,59 @@
 
       document.querySelectorAll("#catMorphBar .morph-btn").forEach(b => b.classList.toggle("active", b.dataset.morph === state.catMorph));
       const subPanel = $("#catSubPanel");
-      if (state.catMorph && MORPH_OPTIONS[state.catMorph]) {
+      if (state.catMorph) {
+        const categoryOrder = new Map();
+        for (const model of catalogModels().filter((entry) => modelAudience(entry) === state.catMorph)) {
+          if (model.category) categoryOrder.set(model.category, Math.min(categoryOrder.get(model.category) ?? Infinity, model.categorySortOrder || 0));
+        }
+        const categories = [...categoryOrder.keys()].sort((a, b) =>
+          categoryOrder.get(a) - categoryOrder.get(b) || a.localeCompare(b, "fr")
+        );
         subPanel.style.display = "flex";
         $("#catSubTitle").textContent = `Options ${state.catMorph}`;
-        $("#catSubChips").innerHTML = MORPH_OPTIONS[state.catMorph].map(s => `<button class="chip ${state.catSub === s ? "on" : ""}" data-cs="${s}">${s}</button>`).join("");
+        $("#catSubChips").innerHTML = categories.map((category) => `<button class="chip ${state.catSub === category ? "on" : ""}" data-cs="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("");
         $("#catSubChips").querySelectorAll("button").forEach(b => b.onclick = () => { state.catSub = state.catSub === b.dataset.cs ? null : b.dataset.cs; renderAll(); });
       } else { subPanel.style.display = "none"; }
 
+      const allModels = catalogModels();
+      const setSelectOptions = (select, values, placeholder) => {
+        const previous = select.value;
+        select.innerHTML = `<option value="">${placeholder}</option>${values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
+        if (values.includes(previous)) select.value = previous;
+      };
+      setSelectOptions($("#catStyleFilter"), [...new Set(allModels.map((model) => model.style).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), "Tous les styles");
+      setSelectOptions($("#catOccasionFilter"), [...new Set(allModels.map((model) => model.occasion).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), "Toutes les occasions");
+
       const catQ = fold($("#catSearch").value || "");
-      const pins = state.catalog.filter(m => (!state.catMorph || (m.morph || "Femme") === state.catMorph) && (!state.catSub || (m.category || "Autres modèles") === state.catSub) && (!catQ || fold(`${m.name} ${m.ref || ""} ${m.category || ""} ${m.morph || ""}`).includes(catQ)));
+      const selectedStyle = $("#catStyleFilter").value;
+      const selectedOccasion = $("#catOccasionFilter").value;
+      const pins = allModels.filter((m) =>
+        (!state.catMorph || modelAudience(m) === state.catMorph) &&
+        (!state.catSub || m.category === state.catSub) &&
+        (!selectedStyle || m.style === selectedStyle) &&
+        (!selectedOccasion || m.occasion === selectedOccasion) &&
+        (!catQ || fold(`${m.name} ${m.ref || ""} ${m.category || ""} ${m.morph || ""} ${m.style || ""} ${m.occasion || ""}`).includes(catQ))
+      );
+      $("#catalogStatus").textContent = state.catalogError
+        ? `Catalogue commun indisponible : ${state.catalogError}`
+        : state.sharedCatalog.length
+          ? `${state.sharedCatalog.length} modèle(s) commun(s) publié(s) · Administration dans Supabase → library_items et Storage → library-assets.`
+          : "Aucun modèle commun publié. Ajoutez vos catégories et modèles dans Supabase → library_categories / library_items, puis les photos dans Storage → library-assets.";
       $("#catalogGrid").innerHTML = pins.length ? pins.map(m => {
         const cover = (Array.isArray(m.photos) && m.photos[0]) || m.photoUrl || "";
-        return `<article class="pin-card"><div class="pin-media" data-open-pin="${m.id}">${cover ? `<img src="${cover}" alt="${m.name}" loading="lazy" />` : `<div style="height:200px;display:grid;place-items:center;color:var(--muted);font-size:12px;">Image indisponible</div>`}<button class="pin-more" data-open-pin="${m.id}" aria-label="Voir le modèle"><i data-lucide="more-horizontal" class="ico"></i></button></div><div class="pin-meta"><div class="pin-title">${m.name}</div><div class="pin-sub"><span class="badge">${m.morph || "Femme"}</span><span>${m.category || "Autres modèles"}</span></div><button class="btn-primary" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;" data-use-m="${m.id}">Utiliser ce modèle</button></div></article>`;
-      }).join("") : `<div class="card" style="color:var(--muted);">${state.catMorph ? `Aucun modèle pour ${state.catMorph}${state.catSub ? ` · ${state.catSub}` : ""}.` : "Sélectionnez Femme, Homme ou Enfant pour explorer ses options."}</div>`;
-      $("#catalogGrid").querySelectorAll("[data-open-pin]").forEach(el => el.onclick = (e) => { e.stopPropagation(); openCatalogLightbox(el.dataset.openPin); });
-      $("#catalogGrid").querySelectorAll("[data-use-m]").forEach(b => b.onclick = () => { const m = state.catalog.find(x => x.id === b.dataset.useM); if (m) { state.selectedModel = m; navigate("studio"); } });
+        const isFavorite = state.favoriteModelIds.has(m.id);
+        const modelId = escapeHtml(m.id);
+        const modelName = escapeHtml(m.name);
+        return `<article class="pin-card"><div class="pin-media" data-open-pin="${modelId}">${cover ? `<img src="${escapeHtml(cover)}" alt="${modelName}" loading="lazy" decoding="async" />` : `<div style="height:200px;display:grid;place-items:center;color:var(--muted);font-size:12px;">Image indisponible</div>`}<button class="pin-more" data-open-pin="${modelId}" aria-label="Voir ${modelName}"><i data-lucide="more-horizontal" class="ico"></i></button></div><div class="pin-meta"><div class="pin-title">${modelName}</div><div class="pin-sub"><span class="badge">${escapeHtml(m.morph || (m.origin === "shared" ? "À classer" : "Femme"))}</span><span>${escapeHtml(m.category || (m.origin === "shared" ? "À classer" : "Autres modèles"))}</span>${m.style ? `<span>${escapeHtml(m.style)}</span>` : ""}</div><button class="btn-primary" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;" data-use-m="${modelId}">Utiliser ce modèle</button>${m.origin === "shared" ? `<button type="button" class="btn-ghost" data-toggle-favorite="${modelId}" aria-pressed="${isFavorite}">${isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}</button>` : ""}</div></article>`;
+      }).join("") : `<div class="card" style="color:var(--muted);">${state.catMorph ? `Aucun modèle pour ${escapeHtml(state.catMorph)}${state.catSub ? ` · ${escapeHtml(state.catSub)}` : ""}.` : state.catalogError ? "Les modèles personnels restent accessibles ci-dessus si disponibles." : "Aucun modèle ne correspond à ces filtres."}</div>`;
+      $("#catalogGrid").querySelectorAll("[data-open-pin]").forEach(el => el.onclick = (e) => { e.stopPropagation(); openCatalogLightbox(el.dataset.openPin, pins); });
+      $("#catalogGrid").querySelectorAll("[data-use-m]").forEach(b => b.onclick = () => { const m = allModels.find(x => x.id === b.dataset.useM); if (m) { state.selectedModel = m; navigate("studio"); } });
+      $("#catalogGrid").querySelectorAll("[data-toggle-favorite]").forEach((button) => {
+        button.onclick = () => {
+          const item = state.sharedCatalog.find((model) => model.id === button.dataset.toggleFavorite);
+          if (item) toggleCatalogFavorite(item);
+        };
+      });
 
       $("#studioClientSelect").innerHTML = state.clients.map(c => `<option value="${c.id}">${c.prenom} ${c.nom} (${c.tel || "sans tél"})</option>`).join("");
       $("#stDue").value = fmtFCFA(Math.max(0, (Number($("#stTotal").value) || 0) - (Number($("#stDeposit").value) || 0)));
@@ -1399,7 +1542,9 @@
         clientId: client.id, invoiceNumber: `INV-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10),
         livraison: $("#stLivraison").value || "", type: $("#stType").value || "Sur-mesure", tissu: $("#stTissu").value || "Bazin",
         statut: "Nouvelle commande", modelName: state.selectedModel?.name || $("#stType").value,
-        modelPhotoUrl: state.selectedModel?.photoUrl || "",
+        modelPhotoUrl: state.selectedModel?.origin === "shared" ? "" : state.selectedModel?.photoUrl || "",
+        modelStoragePath: state.selectedModel?.origin === "shared" ? state.selectedModel.storagePath || "" : "",
+        modelLibraryItemId: state.selectedModel?.origin === "shared" ? state.selectedModel.id : "",
         total: Number($("#stTotal").value) || 0,
         payments: (Number($("#stDeposit").value) || 0) > 0 ? [{ date: new Date().toISOString().slice(0, 10), amount: Number($("#stDeposit").value), mode: "Espèces" }] : [],
         measurementsSnapshot: mesures
@@ -1426,6 +1571,22 @@
     $("#btnNewClient").onclick = openPreRegisterClientModal;
     $("#clientSearch").oninput = renderAll;
     $("#catSearch").oninput = renderAll;
+    $("#catStyleFilter").onchange = renderAll;
+    $("#catOccasionFilter").onchange = renderAll;
+    $("#catalogRefresh").onclick = async () => {
+      const button = $("#catalogRefresh");
+      button.disabled = true;
+      try {
+        await refreshSharedCatalog(true);
+      } catch (error) {
+        state.catalogError = error.message;
+        console.error("[SmartCouture] Actualisation du catalogue impossible", error);
+        toast(error.message);
+      } finally {
+        button.disabled = false;
+        renderAll();
+      }
+    };
     $("#modalBackdrop").onclick = (e) => { if (e.target === $("#modalBackdrop")) $("#modalBackdrop").classList.remove("open"); };
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { $("#drawerBackdrop").click(); $("#modalBackdrop").classList.remove("open"); $("#notifPanel").classList.remove("open"); }
@@ -1453,6 +1614,12 @@
         document.body.replaceChildren(message);
         document.documentElement.classList.remove("auth-pending");
         return;
+      }
+      try {
+        await refreshSharedCatalog();
+      } catch (error) {
+        state.catalogError = error.message;
+        console.error("[SmartCouture] Bibliothèque commune indisponible", error);
       }
       if (!checkPublicTracking()) renderAll();
       document.documentElement.classList.remove("auth-pending");
