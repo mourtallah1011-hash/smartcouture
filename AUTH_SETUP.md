@@ -72,3 +72,22 @@ Après migration et déploiement, vérifier :
 8. Avec les comptes A et B, vérifier que les policies RLS refusent la lecture/modification/suppression du workspace et des fichiers de l’autre compte.
 
 Les tests Node automatisés simulent les réponses Supabase et vérifient les routes serveur, les erreurs, le diagnostic de configuration et les URL ; ils ne prouvent pas le comportement du projet Supabase en ligne. Le DNS de Supabase/Vercel est inaccessible dans mon environnement de travail, je n’ai donc pas pu réaliser un essai réel du mail ou du compte sur Android/iPhone. Les tests de bout en bout doivent être faits sur les appareils concernés après le nouveau déploiement.
+
+## Bibliothèque commune de modèles
+
+La bibliothèque existante est réutilisée : `library_categories` contient les catégories et leur public (`audience`: `Homme`, `Femme` ou `Enfant`), et `library_items` contient les modèles. La migration additive `supabase/migrations/20261225203500_extend_shared_library.sql` complète les modèles avec style, description, référence, occasion, provenance/licence de la photo, ordre et date de mise à jour. Elle ajoute aussi `library_favorites`, dont les lignes sont isolées par utilisateur via RLS. Elle ne crée pas une deuxième bibliothèque et ne rend pas public le bucket existant.
+
+**La migration doit encore être examinée puis appliquée manuellement dans le projet Supabase existant.** Elle vérifie que les tables et le bucket privé `library-assets` sont présents et s’arrête si l’état ne correspond pas. Elle n’a pas été exécutée depuis cette session.
+
+Administration depuis Supabase :
+
+1. Dans **Storage → library-assets**, téléverser une image originale ou autorisée commercialement. Conserver l’attribution et la licence; le bucket est privé. Le chemin saisi dans la table est relatif au bucket, par exemple `catalogue/robe-modele-01.webp`.
+2. Dans **Table Editor → library_categories**, ajouter ou corriger une catégorie, son `slug`, son `name`, son `audience` et son `sort_order`. Choisir uniquement `Homme`, `Femme` ou `Enfant`; chaque modèle référence une seule catégorie par `category_id`.
+3. Dans **Table Editor → library_items**, ajouter une ligne avec `title` (nom affiché), `category_id`, `storage_path` (chemin exact dans `library-assets`) et les champs utiles `style`, `description`, `reference`, `occasion`, `image_source`, `image_license` et `sort_order`. Le statut `is_published` est désactivé par défaut.
+4. Pour corriger un nom, modifier `title`; pour reclasser un modèle, modifier sa catégorie ou le `category_id`. `updated_at` est actualisé automatiquement.
+5. Pour publier, activer `is_published`; pour retirer temporairement un modèle, le désactiver. Ne supprimez pas la ligne ni l’objet photo si vous souhaitez conserver les données.
+6. Dans SmartCouture, utiliser **Actualiser** dans Catalogue. Le catalogue est également rechargé à l’ouverture de cette section après 30 minutes. Aucun redéploiement Vercel n’est nécessaire après la migration initiale. Les URLs signées des photos expirent après une heure et ne sont pas mises en cache par le Service Worker.
+
+Les nouveaux noms de catégories ou styles ne sont pas préremplis par le code : cela évite de publier des appellations ou images sans validation. Les fichiers d’atelier déjà présents dans le workspace restent privés et distincts de cette bibliothèque commune.
+
+Les photos facultatives de tissu attachées aux commandes restent elles aussi privées : elles sont téléversées dans **Storage → user-files**, sous un chemin commençant par l’UUID du propriétaire, puis référencées dans `user_files` et dans la commande de son workspace. Formats admis : JPEG, PNG et WebP, 8 Mo maximum. Elles ne sont jamais placées dans `library-assets`.

@@ -2,6 +2,31 @@
 (function () {
   const AUTH_VIEWS = ["login", "signup", "forgot", "reset", "verify"];
   let pendingEmailMemory = "";
+  const startupStartedAt = Date.now();
+  let startupDismissal;
+  let redirectingToDashboard = false;
+
+  function dismissStartupScreen() {
+    if (!window.SMARTCOUTURE_LOGIN_PAGE) return Promise.resolve();
+    if (startupDismissal) return startupDismissal;
+
+    const remaining = Math.max(0, 900 - (Date.now() - startupStartedAt));
+    startupDismissal = new Promise((resolve) => {
+      setTimeout(() => {
+        const screen = document.getElementById("scStartupScreen");
+        if (!screen) {
+          resolve();
+          return;
+        }
+        screen.classList.add("is-leaving");
+        setTimeout(() => {
+          screen.remove();
+          resolve();
+        }, 340);
+      }, remaining);
+    });
+    return startupDismissal;
+  }
 
   function rememberPendingEmail(email) {
     pendingEmailMemory = email;
@@ -496,26 +521,25 @@
 
   async function startAuth() {
     SmartCoutureAuthUI.init();
-    let gatewayStatus = null;
-    try {
-      const response = await fetch("/api/auth-status", { cache: "no-store" });
-      gatewayStatus = await response.json();
-      window.__SmartCoutureGatewayStatus = gatewayStatus;
-    } catch (error) {
-      gatewayStatus = { configured: false, problem: "La fonction Vercel /api/auth-status est inaccessible." };
-      console.error("[SmartCouture] Gateway status check failed", error?.name || "Error");
-    }
-
+    const gatewayStatusPromise = fetch("/api/auth-status", { cache: "no-store" })
+      .then((response) => response.json())
+      .catch((error) => {
+        console.error("[SmartCouture] Gateway status check failed", error?.name || "Error");
+        return { configured: false, problem: "La fonction Vercel /api/auth-status est inaccessible." };
+      });
     const client = await window.supabaseReady;
     if (!client) {
       SmartCoutureAuthUI.adapter = null;
       if (window.SMARTCOUTURE_LOGIN_PAGE) {
         SmartCoutureAuthUI.open("login");
+        const gatewayStatus = await gatewayStatusPromise;
+        window.__SmartCoutureGatewayStatus = gatewayStatus;
         const cause = window.__supabaseStatus?.error;
         const message = cause
           ? `Initialisation du client Supabase impossible (${cause}). Recharge la page et vérifie le chargement de la bibliothèque et l'accès réseau.`
           : "Le client Supabase n'a pas pu être initialisé. Vérifie que le site est servi par Vercel et que la bibliothèque est chargée.";
         SmartCoutureAuthUI.showAlert("login", message, "error");
+        await dismissStartupScreen();
       }
       return null;
     }
@@ -525,6 +549,11 @@
     await syncServerSession(sessionData.session);
 
     const redirectUrl = (path) => window.SmartCoutureAuthErrors.redirectUrl(path, window.location);
+    const callbackParams = new URLSearchParams(window.location.search);
+    const isRecoveryCallback = () =>
+      callbackParams.get("auth") === "reset" ||
+      window.location.hash.includes("type=recovery");
+    const hasCallbackError = Boolean(callbackParams.get("error_code") || callbackParams.get("error") || callbackParams.get("error_description"));
     const legacyTracking = window.location.hash.match(/^#suivi=(.+)$/);
     if (window.SMARTCOUTURE_LOGIN_PAGE && legacyTracking) {
       let token;
@@ -538,6 +567,14 @@
         return client;
       }
     }
+    if (window.SMARTCOUTURE_LOGIN_PAGE && sessionData.session && !isRecoveryCallback() && !hasCallbackError) {
+      redirectingToDashboard = true;
+      window.location.replace("/dashboard");
+      return client;
+    }
+
+    const gatewayStatus = await gatewayStatusPromise;
+    window.__SmartCoutureGatewayStatus = gatewayStatus;
 
     SmartCoutureAuthUI.adapter = {
       async login({ email, password }) {
@@ -616,10 +653,6 @@
       }
     };
 
-    const isRecoveryCallback = () =>
-      new URLSearchParams(window.location.search).get("auth") === "reset" ||
-      window.location.hash.includes("type=recovery");
-    const callbackParams = new URLSearchParams(window.location.search);
     const callbackErrorCode = callbackParams.get("error_code") || callbackParams.get("error");
     const callbackErrorDescription = callbackParams.get("error_description");
     if (window.SMARTCOUTURE_LOGIN_PAGE) {
@@ -643,6 +676,7 @@
         SmartCoutureAuthUI.open(view);
         SmartCoutureAuthUI.showAlert(view, details?.message || "Le lien d'authentification n'a pas pu être validé.", "error");
       }
+      await dismissStartupScreen();
     }
 
     client.auth.onAuthStateChange((event, session) => {
@@ -663,7 +697,8 @@
         SmartCoutureAuthUI.open("reset");
         return;
       }
-      if (session && window.SMARTCOUTURE_LOGIN_PAGE && !isRecoveryCallback()) {
+      if (session && window.SMARTCOUTURE_LOGIN_PAGE && !isRecoveryCallback() && !hasCallbackError && !redirectingToDashboard) {
+        redirectingToDashboard = true;
         syncServerSession(session)
           .then(() => window.location.replace("/dashboard"))
           .catch((error) => {
@@ -684,6 +719,7 @@
     if (window.SMARTCOUTURE_LOGIN_PAGE) {
       SmartCoutureAuthUI.open("login");
       SmartCoutureAuthUI.showAlert("login", error.message, "error");
+      dismissStartupScreen();
     }
     return null;
   });
