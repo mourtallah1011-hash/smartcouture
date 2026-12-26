@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcouture-static-v1";
+const CACHE_NAME = "smartcouture-static-v2";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -6,6 +6,7 @@ const STATIC_ASSETS = [
   "/auth-errors.js",
   "/auth.js",
   "/pwa.js",
+  "/startup-screen.js",
   "/supabase-client.js",
   "/vendor/supabase.js",
   "/manifest.webmanifest",

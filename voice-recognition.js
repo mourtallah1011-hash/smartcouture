@@ -11,7 +11,8 @@
     "audio-capture": "Aucun microphone utilisable n'a été détecté.",
     network: "La reconnaissance vocale a échoué à cause du réseau. Vérifiez votre connexion.",
     aborted: "Écoute arrêtée.",
-    language: "La reconnaissance vocale française n'est pas disponible sur cet appareil."
+    language: "La reconnaissance vocale française n'est pas disponible sur cet appareil.",
+    "language-not-supported": "La reconnaissance vocale française n'est pas disponible sur cet appareil."
   };
 
   function parseSpokenNumber(text) {
@@ -30,6 +31,16 @@
     return Number.isFinite(value) ? value : null;
   }
 
+  const MAX_RECORDING_MS = 60000;
+  const SERVER_FALLBACK_ERRORS = ["service-not-allowed", "network", "language-not-supported", "language"];
+  const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+
+  function isAppleMobile(windowObject) {
+    const navigatorObject = windowObject.navigator || {};
+    return /iPad|iPhone|iPod/.test(navigatorObject.userAgent || "") ||
+      (navigatorObject.platform === "MacIntel" && navigatorObject.maxTouchPoints > 1);
+  }
+
   function create(windowObject, callbacks = {}) {
     let recognition = null;
     let activeButton = null;
@@ -37,6 +48,146 @@
     let permissionPending = false;
     let permissionRequestId = 0;
     let stoppedByUser = false;
+    let recordingSession = null;
+    let serverPreferred = false;
+
+    // Solution de secours : enregistrement local puis transcription par l'API serveur.
+    function canRecord() {
+      return typeof callbacks.transcribe === "function" &&
+        typeof windowObject.MediaRecorder === "function" &&
+        Boolean(windowObject.navigator?.mediaDevices?.getUserMedia) &&
+        windowObject.isSecureContext !== false;
+    }
+
+    function shouldUseServer() {
+      if (!canRecord()) return false;
+      const Recognition = windowObject.SpeechRecognition || windowObject.webkitSpeechRecognition;
+      return !Recognition || serverPreferred || windowObject.navigator?.standalone === true;
+    }
+
+    function releaseMicrophone(session) {
+      clearTimeout(session.timer);
+      session.stream?.getTracks?.().forEach((track) => track.stop());
+      session.stream = null;
+    }
+
+    function endRecording(session, phase, details = {}) {
+      releaseMicrophone(session);
+      if (recordingSession === session) recordingSession = null;
+      setListening(session.button, false, { phase, server: true, ...details });
+    }
+
+    function failRecording(session, message) {
+      endRecording(session, "error");
+      callbacks.onError?.(message, session.button);
+    }
+
+    async function transcribeRecording(session) {
+      releaseMicrophone(session);
+      if (recordingSession !== session) return;
+      const type = session.recorder.mimeType || session.chunks[0]?.type || "audio/mp4";
+      const audio = new (windowObject.Blob || Blob)(session.chunks, { type });
+      if (!audio.size) {
+        failRecording(session, ERROR_MESSAGES["no-speech"]);
+        return;
+      }
+      setListening(session.button, false, { phase: "transcribing", server: true });
+      try {
+        const text = String(await callbacks.transcribe(audio) || "").trim();
+        if (recordingSession !== session) return;
+        if (!text) {
+          failRecording(session, ERROR_MESSAGES["no-speech"]);
+          return;
+        }
+        session.onTranscript?.(text);
+        endRecording(session, "finished", { transcriptReceived: true });
+      } catch (error) {
+        if (recordingSession !== session) return;
+        failRecording(session, error?.message || "La transcription a échoué. Saisissez le texte au clavier.");
+      }
+    }
+
+    async function startRecording(session) {
+      const { button } = session;
+      setListening(button, true, { phase: "permission", server: true });
+      try {
+        const consent = callbacks.requestConsent ? await callbacks.requestConsent(button) : true;
+        if (recordingSession !== session) return;
+        if (!consent) {
+          failRecording(session, "Enregistrement annulé. Vous pouvez saisir votre demande au clavier.");
+          return;
+        }
+        const stream = await windowObject.navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        if (recordingSession !== session) {
+          stream?.getTracks?.().forEach((track) => track.stop());
+          return;
+        }
+        session.stream = stream;
+        const Recorder = windowObject.MediaRecorder;
+        const mimeType = RECORDING_TYPES.find((type) => Recorder.isTypeSupported?.(type));
+        const recorder = new Recorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined);
+        session.recorder = recorder;
+        recorder.ondataavailable = (event) => { if (event.data?.size) session.chunks.push(event.data); };
+        recorder.onerror = () => failRecording(session, "L'enregistrement audio a échoué. Réessayez.");
+        recorder.onstop = () => { transcribeRecording(session); };
+        recorder.start();
+        session.timer = setTimeout(() => stopRecording(), MAX_RECORDING_MS);
+        setListening(button, true, { phase: "listening", server: true });
+      } catch (error) {
+        if (recordingSession !== session) return;
+        failRecording(session, error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError"
+          ? ERROR_MESSAGES["not-allowed"]
+          : error?.name === "NotFoundError"
+            ? ERROR_MESSAGES["audio-capture"]
+            : "Impossible d'enregistrer avec ce microphone. Saisissez le texte au clavier.");
+      }
+    }
+
+    function stopRecording() {
+      const session = recordingSession;
+      if (!session) return false;
+      if (!session.recorder) {
+        endRecording(session, "cancelled");
+        return true;
+      }
+      if (session.recorder.state !== "inactive") {
+        clearTimeout(session.timer);
+        session.recorder.stop();
+      }
+      return true;
+    }
+
+    // Abandonne toute écoute sans rien transcrire ni envoyer (fermeture du panneau).
+    function cancel() {
+      pendingStart = null;
+      const session = recordingSession;
+      if (session) {
+        recordingSession = null;
+        if (session.recorder) {
+          session.recorder.onstop = null;
+          if (session.recorder.state !== "inactive") session.recorder.stop();
+        }
+        releaseMicrophone(session);
+        setListening(session.button, false, { phase: "cancelled", server: true });
+      }
+      if (permissionPending) stop();
+      const instance = recognition;
+      if (instance) {
+        const button = activeButton;
+        recognition = null;
+        activeButton = null;
+        instance.onstart = instance.onresult = instance.onerror = instance.onend = null;
+        try {
+          if (instance.abort) instance.abort();
+          else instance.stop();
+        } catch {}
+        setListening(button, false, { phase: "cancelled" });
+      }
+    }
+
 
     function setListening(button, listening, details = {}) {
       button?.classList.toggle("on", listening);
@@ -49,6 +200,7 @@
     }
 
     function stop() {
+      if (recordingSession) return stopRecording();
       permissionRequestId += 1;
       if (permissionPending) {
         const button = activeButton;
@@ -90,7 +242,7 @@
       stoppedByUser = false;
       let transcriptReceived = false;
       instance.lang = "fr-FR";
-      instance.interimResults = true;
+      instance.interimResults = Boolean(callbacks.onInterim);
       instance.continuous = false;
       instance.maxAlternatives = 1;
       instance.onstart = () => setListening(button, true, { phase: "listening" });
@@ -115,6 +267,17 @@
         setListening(button, false, { phase: "error", transcriptReceived, stoppedByUser });
         if (recognition === instance) recognition = null;
         if (activeButton === button) activeButton = null;
+        const queued = pendingStart;
+        pendingStart = null;
+        if (queued) {
+          start(queued.button, queued.onTranscript);
+          return;
+        }
+        if (canRecord() && SERVER_FALLBACK_ERRORS.includes(event.error)) {
+          serverPreferred = true;
+          callbacks.onError?.("La reconnaissance du navigateur est indisponible. Touchez de nouveau le micro pour utiliser la transcription sécurisée.", button);
+          return;
+        }
         if (!(stoppedByUser && event.error === "aborted")) reportError(event.error, button);
       };
       instance.onend = () => {
@@ -141,6 +304,20 @@
     }
 
     function start(button, onTranscript) {
+      if (recordingSession) {
+        if (recordingSession.button === button) {
+          // Deuxième appui : terminer l'enregistrement (ignoré pendant la transcription).
+          if (!recordingSession.recorder || recordingSession.recorder.state !== "inactive") stopRecording();
+          return true;
+        }
+        cancel();
+      }
+      if (!recognition && !permissionPending && shouldUseServer()) {
+        recordingSession = { button, onTranscript, recorder: null, stream: null, chunks: [], timer: null };
+        startRecording(recordingSession);
+        return true;
+      }
+
       if (recognition || permissionPending) {
         if (button === activeButton) {
           pendingStart = null;
@@ -169,6 +346,9 @@
         callbacks.onError?.("La reconnaissance vocale nécessite une page HTTPS sécurisée.", button);
         return false;
       }
+
+      // iPhone / iPad : start() doit rester dans le geste de l'utilisateur.
+      if (isAppleMobile(windowObject)) return beginRecognition(button, onTranscript);
 
       const mediaDevices = windowObject.navigator?.mediaDevices;
       if (mediaDevices?.getUserMedia) {
@@ -212,7 +392,7 @@
       return beginRecognition(button, onTranscript);
     }
 
-    return { start, stop };
+    return { start, stop, cancel };
   }
 
   return { create, parseSpokenNumber };

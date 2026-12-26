@@ -521,7 +521,10 @@
 
   async function startAuth() {
     SmartCoutureAuthUI.init();
-    const gatewayStatusPromise = fetch("/api/auth-status", { cache: "no-store" })
+    const statusOptions = { cache: "no-store" };
+    // Délai maximal : un réseau bloqué ne doit pas retenir l'écran de démarrage.
+    if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) statusOptions.signal = AbortSignal.timeout(8000);
+    const gatewayStatusPromise = fetch("/api/auth-status", statusOptions)
       .then((response) => response.json())
       .catch((error) => {
         console.error("[SmartCouture] Gateway status check failed", error?.name || "Error");
@@ -546,7 +549,14 @@
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw authError(sessionError);
     window.__SmartCoutureUser = sessionData.session?.user || null;
-    await syncServerSession(sessionData.session);
+    // Un refus du serveur ne doit pas laisser le formulaire de connexion inutilisable.
+    let sessionSyncError = null;
+    try {
+      await syncServerSession(sessionData.session);
+    } catch (error) {
+      if (!window.SMARTCOUTURE_LOGIN_PAGE) throw error;
+      sessionSyncError = error;
+    }
 
     const redirectUrl = (path) => window.SmartCoutureAuthErrors.redirectUrl(path, window.location);
     const callbackParams = new URLSearchParams(window.location.search);
@@ -567,7 +577,7 @@
         return client;
       }
     }
-    if (window.SMARTCOUTURE_LOGIN_PAGE && sessionData.session && !isRecoveryCallback() && !hasCallbackError) {
+    if (window.SMARTCOUTURE_LOGIN_PAGE && sessionData.session && !sessionSyncError && !isRecoveryCallback() && !hasCallbackError) {
       redirectingToDashboard = true;
       window.location.replace("/dashboard");
       return client;
@@ -676,6 +686,7 @@
         SmartCoutureAuthUI.open(view);
         SmartCoutureAuthUI.showAlert(view, details?.message || "Le lien d'authentification n'a pas pu être validé.", "error");
       }
+      if (sessionSyncError) SmartCoutureAuthUI.showAlert("login", sessionSyncError.message, "error");
       await dismissStartupScreen();
     }
 

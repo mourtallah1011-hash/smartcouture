@@ -17,3 +17,10 @@ Le compte OpenAI doit avoir accès à l’API et une facturation/limite d’usag
 La transcription utilise `SpeechRecognition` ou `webkitSpeechRecognition` fourni par le navigateur, en français (`fr-FR`). Le navigateur/service de reconnaissance peut nécessiter Internet et ne prend pas en charge tous les navigateurs (notamment certaines versions de Firefox et certains navigateurs mobiles). Si cette API est absente ou si la permission est refusée, SmartCouture affiche l’erreur et permet toujours la saisie manuelle dans le panneau de l’assistant.
 
 Après transcription, le texte est affiché et modifiable avant l’envoi explicite. Le bouton microphone ou **Arrêter l’écoute** termine la reconnaissance.
+
+## Mise à jour : modèle et transcription de secours
+
+- **Modèle de l'assistant** : `gpt-6-luna` par défaut (`gpt-4.1-mini` est retiré de l'API OpenAI le 14 janvier 2027). La variable facultative `OPENAI_ASSISTANT_MODEL` permet d'en choisir un autre.
+- **Transcription de secours** : quand le navigateur ne propose pas la reconnaissance vocale (ou la bloque), SmartCouture enregistre 60 secondes au maximum après consentement, puis appelle `/api/transcribe`. La route exige une session Supabase valide, limite l'audio à 4 Mo et utilise `OPENAI_API_KEY` uniquement côté serveur.
+- **Modèle de transcription** : `gpt-transcribe` par défaut, modifiable avec `OPENAI_TRANSCRIBE_MODEL`.
+- **Coût** : chaque transcription et chaque demande est facturée par OpenAI. Aucune limite par utilisateur n'est codée : définissez un plafond de dépense dans OpenAI.

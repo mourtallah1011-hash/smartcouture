@@ -350,6 +350,13 @@
     .voice-assistant-panel textarea { min-height: 74px; resize: vertical; }
     .voice-assistant-status, .voice-assistant-answer { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; }
     .voice-assistant-answer { white-space: pre-wrap; max-height: 180px; overflow-y: auto; }
+    .voice-state-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #EFF3F4; color: #0F1419; margin-left: auto; }
+    .voice-state-badge[data-state="listening"] { background: #6E2C23; color: #fff; }
+    .voice-state-badge[data-state="transcribing"] { background: #FEF3C7; color: #B45309; }
+    .voice-state-badge[data-state="error"] { background: #FEE2E2; color: #DC2626; }
+    .voice-consent { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 20px; background: rgba(15,20,25,.56); }
+    .voice-consent-box { width: 100%; max-width: 380px; background: #fff; border-radius: 20px; padding: 20px; font-size: 14px; line-height: 1.5; }
+    .voice-consent-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     @media (min-width: 861px) { .voice-assistant-panel { bottom: 14px; } }
 
     .bottom-nav {
@@ -654,6 +661,7 @@
   <section class="voice-assistant-panel no-print" id="voiceAssistantPanel" hidden aria-label="Assistant vocal">
     <div class="voice-assistant-head">
       <strong>Assistant vocal</strong>
+      <span class="voice-state-badge" id="voiceStateBadge" data-state="ready">Prêt</span>
       <button class="btn-ghost" id="voiceAssistantClose" type="button" aria-label="Fermer">Fermer</button>
     </div>
     <label class="field" for="voiceTranscript" style="margin-top:10px;">
@@ -674,6 +682,7 @@
   </div>
 
   <script src="./voice-recognition.js"></script>
+  <script src="./voice-server.js"></script>
   <script src="./shared-library.js"></script>
   <script src="./order-progress.js"></script>
   <script src="./order-media.js"></script>
@@ -850,8 +859,24 @@
       clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
     }
 
+    const VOICE_STATE_LABELS = { ready: "Prêt", listening: "Écoute", transcribing: "Transcription", error: "Erreur" };
+    function setVoiceState(name) {
+      const badge = $("#voiceStateBadge");
+      if (!badge) return;
+      badge.dataset.state = name;
+      badge.textContent = VOICE_STATE_LABELS[name];
+    }
+    // Le bandeau de dictée disparaît après la fin de l'écoute au lieu de rester affiché.
+    let dictationHideTimer;
+    function scheduleDictationHide(delay = 0) {
+      clearTimeout(dictationHideTimer);
+      if (delay) dictationHideTimer = setTimeout(() => $("#voiceDictationStatus").classList.remove("show"), delay);
+    }
+
     let failedVoiceButton = null;
     const voiceCallbacks = {
+      transcribe: window.SmartCoutureVoiceServer?.transcribe,
+      requestConsent: window.SmartCoutureVoiceServer?.requestConsent,
       onState(listening, button, details) {
         const status = $("#voiceDictationStatus");
         if (details?.phase === "listening") {
@@ -867,6 +892,20 @@
           status.textContent = "Erreur de microphone — aucune mesure incertaine n’a été enregistrée.";
           status.classList.add("show");
         }
+        if (details?.server && details.phase === "transcribing") status.textContent = "Transcription en cours…";
+        if (details?.server && details.phase === "listening") status.textContent = "Enregistrement… appuyez de nouveau sur le micro pour terminer.";
+        if (details?.server && details.phase === "permission") {
+          status.textContent = "Autorisation du microphone…";
+          status.classList.add("show");
+        }
+        if (details?.phase === "cancelled") {
+          status.classList.remove("show");
+          $("#voiceStop").hidden = true;
+          setVoiceState("ready");
+          return;
+        }
+        scheduleDictationHide(listening || details?.phase === "transcribing" ? 0 : 5000);
+        setVoiceState(details?.phase === "transcribing" ? "transcribing" : details?.phase === "error" ? "error" : details?.phase === "listening" ? "listening" : "ready");
         if (button?.matches(".js-voice-assistant")) {
           if (!listening && failedVoiceButton === button) {
             failedVoiceButton = null;
@@ -875,6 +914,14 @@
           if (listening) failedVoiceButton = null;
           $("#voiceAssistantPanel").hidden = false;
           $("#voiceStop").hidden = !listening;
+          if (details?.server && details.phase !== "finished") {
+            $("#voiceAssistantStatus").textContent = details.phase === "transcribing"
+              ? "Transcription en cours…"
+              : details.phase === "listening"
+                ? "Enregistrement en cours… Appuyez sur Arrêter (60 secondes maximum)."
+                : details.phase === "permission" ? "Autorisation du microphone…" : "";
+            return;
+          }
           $("#voiceAssistantStatus").textContent = listening
             ? "Écoute en cours… Appuyez de nouveau sur le micro ou sur Arrêter."
             : details?.transcriptReceived
@@ -890,6 +937,8 @@
         const status = $("#voiceDictationStatus");
         status.textContent = `Erreur — ${message}`;
         status.classList.add("show");
+        setVoiceState("error");
+        scheduleDictationHide(8000);
         if (button?.matches(".js-voice-assistant")) {
           failedVoiceButton = button;
           $("#voiceAssistantPanel").hidden = false;
@@ -1215,6 +1264,8 @@
           if (inp) { inp.value = txt; inp.dispatchEvent(new Event("input")); }
         });
       });
+      // Active aussi les micros téléphone, adresse et mesures de cette fenêtre.
+      bindMicrophones();
       $("#preSave").onclick = () => {
         const prenom = ($("#prePrenom").value || "").trim(), nom = ($("#preNom").value || "").trim();
         if (!prenom || !nom) { toast("Prénom et nom requis"); return; }
@@ -1473,10 +1524,10 @@
         el.innerHTML = `
           <h3>Mon profil & photo</h3>
           <div class="form-grid" style="margin-top:10px;">
-            <div class="field"><label>Nom de l'atelier</label><input class="input" id="sName" value="${state.atelier.name}" /></div>
-            <div class="field"><label>Tailleur responsable</label><input class="input" id="sTailor" value="${state.atelier.tailorName}" /></div>
-            <div class="field"><label>Numéro WhatsApp (+221...)</label><input class="input" id="sWa" value="${state.atelier.whatsapp}" /></div>
-            <div class="field"><label>Adresse</label><input class="input" id="sAddr" value="${state.atelier.address}" /></div>
+            <div class="field"><label>Nom de l'atelier</label><input class="input" id="sName" value="${escapeHtml(state.atelier.name)}" /></div>
+            <div class="field"><label>Tailleur responsable</label><input class="input" id="sTailor" value="${escapeHtml(state.atelier.tailorName)}" /></div>
+            <div class="field"><label>Numéro WhatsApp (+221...)</label><input class="input" id="sWa" value="${escapeHtml(state.atelier.whatsapp)}" /></div>
+            <div class="field"><label>Adresse</label><input class="input" id="sAddr" value="${escapeHtml(state.atelier.address)}" /></div>
           </div>
           <div class="field" style="margin-top:10px;"><label>Photo / Logo</label><input type="file" accept="image/*" id="sLogo" /></div>
           <button class="btn-primary" style="margin-top:12px;" id="sSave">Enregistrer</button>`;
@@ -1607,6 +1658,7 @@
       const m = location.hash.match(/^#suivi=(.+)$/);
       if (!m) return false;
       const o = state.orders.find(x => x.trackingToken === decodeURIComponent(m[1])) || state.orders[0];
+      if (!o) return false;
       const steps = ["Commande reçue", "Commande validée", "En confection", "Commande terminée", "Livrée"];
       const idx = Math.max(0, steps.findIndex(s => fold(o.statut).includes(fold(s).split(" ")[0])));
       $("#clientTrackingView").style.display = "block";
@@ -1710,6 +1762,8 @@
         payments: (Number($("#stDeposit").value) || 0) > 0 ? [{ date: new Date().toISOString().slice(0, 10), amount: Number($("#stDeposit").value), mode: "Espèces" }] : [],
         measurementsSnapshot: mesures
       };
+      // Évite deux commandes avec la même référence (le numéro court est tiré au hasard).
+      if (state.orders.some((existing) => existing.id === order.id)) order.id = `CMD-${Date.now()}`;
       if (newClient) state.clients.unshift(client);
       state.orders.unshift(order);
       pushNotif("Commandes", `Nouvelle commande ${order.id}`, `${prenom} ${nom} — ${order.type}`, "commandes");
@@ -1738,6 +1792,8 @@
     };
 
     $("#btnNewClient").onclick = openPreRegisterClientModal;
+    $("#voiceAssistantClose").addEventListener("click", () => voiceController.cancel?.());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) voiceController.stop(); });
     $("#clientSearch").oninput = renderAll;
     $("#catSearch").oninput = renderAll;
     $("#catStyleFilter").onchange = renderAll;

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="./auth.css" />
   <style>body { margin: 0; min-height: 100vh; background: #F7F9F9; font-family: Figtree, sans-serif; }</style>
   <script>window.SMARTCOUTURE_LOGIN_PAGE = true;</script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="./vendor/supabase.js"></script>
   <script src="./supabase-client.js"></script>
   <script defer src="./auth-errors.js"></script>
@@ -25,11 +25,24 @@
 <body>
   <main class="sc-startup-screen" id="scStartupScreen" role="status" aria-live="polite" aria-label="Chargement de SmartCouture">
     <div class="sc-startup-brand">
+      <span class="sc-startup-emblem" aria-hidden="true">
+        <svg viewBox="0 0 120 120" focusable="false">
+          <circle class="sc-startup-ring" cx="60" cy="60" r="56" />
+          <circle class="sc-startup-stitch" cx="60" cy="60" r="56" />
+        </svg>
+      </span>
       <img src="/icons/icon-192.png" alt="" width="76" height="76" />
       <span>SmartCouture</span>
     </div>
     <span class="sc-startup-loader" aria-hidden="true"></span>
     <span class="sc-startup-caption">Votre atelier prend vie…</span>
+    <span class="sc-startup-signature">Création de mode &amp; couture sur mesure</span>
+    <div class="sc-startup-recovery" id="scStartupRecovery" hidden>
+      <p>Le chargement prend plus de temps que prévu.</p>
+      <button type="button" id="scStartupReload">Recharger</button>
+      <button type="button" id="scStartupContinue">Continuer vers la connexion</button>
+    </div>
   </main>
+  <script src="./startup-screen.js"></script>
 </body>
 </html>
