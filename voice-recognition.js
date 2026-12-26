@@ -14,6 +14,22 @@
     language: "La reconnaissance vocale française n'est pas disponible sur cet appareil."
   };
 
+  function parseSpokenNumber(text) {
+    if (typeof text !== "string") return null;
+    const normalized = text
+      .toLocaleLowerCase("fr-FR")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[,\u202f\u00a0 ]+/g, match => match.includes(",") ? "." : " ")
+      .replace(/\bvirgule\b/g, ".")
+      .replace(/[^\d.]/g, " ");
+    const matches = normalized.match(/(?:\d+(?:\.\d+)?)|(?:\.\d+)/g);
+    if (!matches) return null;
+    if (matches.length !== 1) return null;
+    const value = Number(matches[0]);
+    return Number.isFinite(value) ? value : null;
+  }
+
   function create(windowObject, callbacks = {}) {
     let recognition = null;
     let activeButton = null;
@@ -74,22 +90,29 @@
       stoppedByUser = false;
       let transcriptReceived = false;
       instance.lang = "fr-FR";
-      instance.interimResults = false;
+      instance.interimResults = true;
+      instance.continuous = false;
       instance.maxAlternatives = 1;
-      instance.onstart = () => setListening(button, true);
+      instance.onstart = () => setListening(button, true, { phase: "listening" });
       instance.onresult = (event) => {
         const transcripts = [];
+        const interim = [];
         for (let index = event.resultIndex || 0; index < event.results.length; index += 1) {
           const result = event.results[index];
-          if (result.isFinal && result[0]?.transcript) transcripts.push(result[0].transcript.trim());
+          if (!result[0]?.transcript) continue;
+          if (result.isFinal) transcripts.push(result[0].transcript.trim());
+          else interim.push(result[0].transcript.trim());
         }
+        if (interim.length) callbacks.onInterim?.(interim.join(" "), button);
         const transcript = transcripts.filter(Boolean).join(" ");
         if (transcript) {
           transcriptReceived = true;
+          setListening(button, true, { phase: "transcribing", transcriptReceived: true });
           onTranscript?.(transcript);
         }
       };
       instance.onerror = (event) => {
+        setListening(button, false, { phase: "error", transcriptReceived, stoppedByUser });
         if (!(stoppedByUser && event.error === "aborted")) reportError(event.error);
       };
       instance.onend = () => {
@@ -98,7 +121,7 @@
         recognition = null;
         activeButton = null;
         pendingStart = null;
-        setListening(button, false, { transcriptReceived, stoppedByUser });
+        setListening(button, false, { phase: "finished", transcriptReceived, stoppedByUser });
         if (next) start(next.button, next.onTranscript);
       };
       try {
@@ -118,5 +141,5 @@
     return { start, stop };
   }
 
-  return { create };
+  return { create, parseSpokenNumber };
 });
