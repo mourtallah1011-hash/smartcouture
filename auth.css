@@ -533,3 +533,7 @@
   .sc-startup-emblem svg,
   .sc-startup-loader::after { animation: none; }
 }
+
+/* Titre du démarrage : la police Syne est très large, il doit tenir sur les petits téléphones. */
+.sc-startup-screen { grid-template-columns: minmax(0, 1fr); }
+.sc-startup-screen .sc-startup-brand { max-width: 100%; letter-spacing: 0.08em; font-size: min(4.9vw, 30px); }
