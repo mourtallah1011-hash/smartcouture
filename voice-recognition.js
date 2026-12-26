@@ -34,6 +34,8 @@
     let recognition = null;
     let activeButton = null;
     let pendingStart = null;
+    let permissionPending = false;
+    let permissionRequestId = 0;
     let stoppedByUser = false;
 
     function setListening(button, listening, details = {}) {
@@ -47,6 +49,14 @@
     }
 
     function stop() {
+      permissionRequestId += 1;
+      if (permissionPending) {
+        const button = activeButton;
+        permissionPending = false;
+        activeButton = null;
+        setListening(button, false);
+        return true;
+      }
       if (!recognition) return false;
       stoppedByUser = true;
       try {
@@ -60,23 +70,13 @@
       return true;
     }
 
-    function start(button, onTranscript) {
-      if (recognition) {
-        if (button === activeButton) {
-          pendingStart = null;
-          stop();
-        } else {
-          pendingStart = { button, onTranscript };
-          stop();
-        }
-        return true;
-      }
-
+    function beginRecognition(button, onTranscript) {
       const Recognition = windowObject.SpeechRecognition || windowObject.webkitSpeechRecognition;
       if (!Recognition) {
         reportError("unsupported", button);
         return false;
       }
+
       const hostname = windowObject.location?.hostname;
       const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
       if (windowObject.isSecureContext === false && !isLocal) {
@@ -113,7 +113,9 @@
       };
       instance.onerror = (event) => {
         setListening(button, false, { phase: "error", transcriptReceived, stoppedByUser });
-        if (!(stoppedByUser && event.error === "aborted")) reportError(event.error);
+        if (recognition === instance) recognition = null;
+        if (activeButton === button) activeButton = null;
+        if (!(stoppedByUser && event.error === "aborted")) reportError(event.error, button);
       };
       instance.onend = () => {
         if (recognition !== instance) return;
@@ -136,6 +138,78 @@
           : "Impossible de démarrer la reconnaissance vocale. Réessayez.", button);
         return false;
       }
+    }
+
+    function start(button, onTranscript) {
+      if (recognition || permissionPending) {
+        if (button === activeButton) {
+          pendingStart = null;
+          stop();
+        } else {
+          pendingStart = { button, onTranscript };
+          stop();
+        }
+        return true;
+      }
+
+      const Recognition = windowObject.SpeechRecognition || windowObject.webkitSpeechRecognition;
+      if (!Recognition) {
+        const installedStandalone = windowObject.navigator?.standalone === true;
+        callbacks.onError?.(
+          installedStandalone
+            ? "La reconnaissance vocale n'est pas disponible dans cette application iPhone installée. Ouvrez SmartCouture dans Safari ou utilisez la saisie au clavier."
+            : ERROR_MESSAGES.unsupported,
+          button
+        );
+        return false;
+      }
+      const hostname = windowObject.location?.hostname;
+      const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+      if (windowObject.isSecureContext === false && !isLocal) {
+        callbacks.onError?.("La reconnaissance vocale nécessite une page HTTPS sécurisée.", button);
+        return false;
+      }
+
+      const mediaDevices = windowObject.navigator?.mediaDevices;
+      if (mediaDevices?.getUserMedia) {
+        permissionPending = true;
+        activeButton = button;
+        setListening(button, true, { phase: "permission" });
+        const requestId = ++permissionRequestId;
+        mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        }).then((stream) => {
+          if (requestId !== permissionRequestId) {
+            stream?.getTracks?.().forEach((track) => track.stop());
+            return;
+          }
+          permissionPending = false;
+          stream?.getTracks?.().forEach((track) => track.stop());
+          activeButton = null;
+          beginRecognition(button, onTranscript);
+        }).catch((error) => {
+          if (requestId !== permissionRequestId) return;
+          permissionPending = false;
+          activeButton = null;
+          setListening(button, false);
+          callbacks.onError?.(
+            error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError"
+              ? ERROR_MESSAGES["not-allowed"]
+              : error?.name === "NotFoundError"
+                ? ERROR_MESSAGES["audio-capture"]
+                : "Impossible d'accéder au microphone. Autorisez-le dans les réglages Safari puis réessayez.",
+            button
+          );
+        });
+        return true;
+      }
+
+      return beginRecognition(button, onTranscript);
     }
 
     return { start, stop };

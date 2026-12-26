@@ -10,7 +10,7 @@
     if (!window.SMARTCOUTURE_LOGIN_PAGE) return Promise.resolve();
     if (startupDismissal) return startupDismissal;
 
-    const remaining = Math.max(0, 900 - (Date.now() - startupStartedAt));
+    const remaining = Math.max(0, 550 - (Date.now() - startupStartedAt));
     startupDismissal = new Promise((resolve) => {
       setTimeout(() => {
         const screen = document.getElementById("scStartupScreen");
