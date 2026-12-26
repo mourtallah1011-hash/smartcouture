@@ -1,0 +1,1 @@
+Photos de l'écran d'ouverture (source indiquée : Pexels). La liste et le cadrage sont dans startup-screen.js.
