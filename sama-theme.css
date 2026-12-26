@@ -1,0 +1,15 @@
+/* SAMA ATELIER — Trame Émeraude. Habillage uniquement. */
+:root{--blue:#0E3B32;--blue-dark:#082720;--blue-soft:rgba(14,59,50,.09);--bg:#E8EFEA;--bg-mesh:linear-gradient(160deg,#F3F7F4,#DCE8E0);--surface:#F3F7F4;--card:rgba(255,255,255,.82);--ink:#10271F;--muted:#4F665D;--line:#C3D4CA;--ok:#1F6654;--ok-soft:#E1EEE7;--auth-ink:#10271F;--auth-black:#082720;--auth-muted:#4F665D;--auth-line:#C3D4CA;--auth-surface:#F3F7F4;--auth-ok:#1F6654;--auth-ok-bg:#E1EEE7}
+body,button,input,select,textarea{font-family:Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-synthesis:none;letter-spacing:.01em}
+button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid #B9764A;outline-offset:2px}
+.btn-primary,.nav-btn.active{box-shadow:inset 0 -2px 0 #B9764A}
+@media(hover:hover){.btn-primary:hover{box-shadow:inset 0 -3px 0 #B9764A,0 8px 20px rgba(14,59,50,.2)}}
+#modalBox{border-top:3px solid #B9764A;animation:sama-in .28s ease both}
+.nav-desktop::before{content:"";display:block;flex:none;width:30px;height:30px;margin:0;background:url(/icons/icon-192.png) center/contain no-repeat;border-radius:8px}
+.atelier-banner{background:linear-gradient(135deg,#0E3B32,#1F6654)}
+.sc-startup-brand img{border-radius:18px;animation:sama-in .7s ease both}
+@keyframes sama-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

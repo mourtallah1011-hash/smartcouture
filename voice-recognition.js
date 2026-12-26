@@ -334,7 +334,7 @@
         const installedStandalone = windowObject.navigator?.standalone === true;
         callbacks.onError?.(
           installedStandalone
-            ? "La reconnaissance vocale n'est pas disponible dans cette application iPhone installée. Ouvrez SmartCouture dans Safari ou utilisez la saisie au clavier."
+            ? "La reconnaissance vocale n'est pas disponible dans cette application iPhone installée. Ouvrez SAMA ATELIER dans Safari ou utilisez la saisie au clavier."
             : ERROR_MESSAGES.unsupported,
           button
         );

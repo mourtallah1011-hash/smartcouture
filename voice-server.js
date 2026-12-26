@@ -29,7 +29,7 @@
       dialog.innerHTML = `
         <div class="voice-consent-box">
           <strong>Enregistrement vocal</strong>
-          <p>Ce navigateur ne transcrit pas lui-même la voix. Votre enregistrement (60 secondes maximum) sera envoyé à OpenAI pour être transformé en texte. SmartCouture ne le conserve pas. Évitez de dicter des données sensibles.</p>
+          <p>Ce navigateur ne transcrit pas lui-même la voix. Votre enregistrement (60 secondes maximum) sera envoyé à OpenAI pour être transformé en texte. SAMA ATELIER ne le conserve pas. Évitez de dicter des données sensibles.</p>
           <div class="voice-consent-actions">
             <button type="button" class="btn-ghost" data-consent="no">Refuser</button>
             <button type="button" class="btn-primary" data-consent="yes">Autoriser</button>

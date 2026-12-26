@@ -1,4 +1,4 @@
-/* SmartCouture — Contrôleur UI d'authentification Supabase */
+/* SAMA ATELIER — Contrôleur UI d'authentification Supabase */
 (function () {
   const AUTH_VIEWS = ["login", "signup", "forgot", "reset", "verify"];
   let pendingEmailMemory = "";
@@ -279,7 +279,7 @@
 
   function buildAuthMarkup() {
     return `
-      <div class="sc-auth-overlay" id="scAuthOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Authentification SmartCouture">
+      <div class="sc-auth-overlay" id="scAuthOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Authentification SAMA ATELIER">
         <div class="sc-auth-shell">
           <button type="button" class="sc-auth-close" id="scAuthClose" aria-label="Fermer">
             <i data-lucide="x" class="ico"></i>
@@ -381,7 +381,7 @@
 
               <label class="sc-auth-check">
                 <input id="scSignupTerms" type="checkbox" required />
-                <span>J’accepte les conditions d’utilisation et la politique de confidentialité de SmartCouture.</span>
+                <span>J’accepte les conditions d’utilisation et la politique de confidentialité de SAMA ATELIER.</span>
               </label>
 
               <button type="submit" class="sc-auth-submit">

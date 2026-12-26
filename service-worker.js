@@ -1,8 +1,9 @@
-const CACHE_NAME = "smartcouture-static-v2";
+const CACHE_NAME = "smartcouture-static-v3";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/auth.css",
+  "/sama-theme.css",
   "/auth-errors.js",
   "/auth.js",
   "/pwa.js",

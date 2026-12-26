@@ -381,8 +381,8 @@
 
     function openReminderModal(debt) {
       const buildMsg = (tone) => tone === "vip"
-        ? `Bonjour ${esc(debt.client)}, petit rappel doux de l'atelier SmartCouture pour ${esc(debt.item)} (${esc(debt.id)}) : solde restant de ${fmtF(debt.remaining)}.`
-        : `Bonjour ${esc(debt.client)}, rappel SmartCouture : il reste ${fmtF(debt.remaining)} sur ${esc(debt.item)} (${esc(debt.id)}).`;
+        ? `Bonjour ${esc(debt.client)}, petit rappel doux de l'atelier SAMA ATELIER pour ${esc(debt.item)} (${esc(debt.id)}) : solde restant de ${fmtF(debt.remaining)}.`
+        : `Bonjour ${esc(debt.client)}, rappel SAMA ATELIER : il reste ${fmtF(debt.remaining)} sur ${esc(debt.item)} (${esc(debt.id)}).`;
       openSheet(`
         <div style="display:flex;justify-content:space-between;align-items:center;"><strong>Relance WhatsApp — ${esc(debt.client)}</strong><button id="closeSheet">✕</button></div>
         <select id="toneSelect"><option value="normal" selected>Régulier</option><option value="vip">VIP chaleureux</option></select>

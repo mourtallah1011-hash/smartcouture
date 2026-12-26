@@ -1,13 +1,13 @@
 {
-  "name": "SmartCouture",
-  "short_name": "SmartCouture",
+  "name": "SAMA ATELIER",
+  "short_name": "SAMA ATELIER",
   "description": "Gérez simplement votre atelier de couture.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#120e0d",
-  "theme_color": "#6E2C23",
+  "background_color": "#0A2A24",
+  "theme_color": "#0E3B32",
   "icons": [
     {
       "src": "/icons/icon-192.png",

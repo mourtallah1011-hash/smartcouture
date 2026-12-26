@@ -1,15 +1,15 @@
 /* SmartCouture — Interface d'authentification (inspirée de la référence Slate) */
 :root {
-  --auth-ink: #0F1419;
+  --auth-ink: #0E3B32;
   --auth-black: #000000;
-  --auth-muted: #536471;
-  --auth-line: rgba(15, 20, 25, 0.14);
-  --auth-surface: #F7F9F9;
+  --auth-muted: #4F665D;
+  --auth-line: rgba(14, 59, 50, 0.14);
+  --auth-surface: #F3F7F4;
   --auth-card: #FFFFFF;
   --auth-err: #DC2626;
   --auth-err-bg: #FEF2F2;
-  --auth-ok: #0F1419;
-  --auth-ok-bg: #EFF3F4;
+  --auth-ok: #0E3B32;
+  --auth-ok-bg: #E8EFEA;
   --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -21,7 +21,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 20, 25, 0.56);
+  background: rgba(14, 59, 50, 0.56);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   overflow-y: auto;
@@ -45,7 +45,7 @@
     max(24px, env(safe-area-inset-bottom))
     max(20px, env(safe-area-inset-left));
   color: #fffcf8;
-  background: #120e0d;
+  background: #0A2A24;
   overflow: hidden;
   overscroll-behavior: none;
   transition: opacity 0.32s ease, visibility 0.32s ease;
@@ -61,7 +61,7 @@
   display: grid;
   justify-items: center;
   gap: 14px;
-  font: 800 clamp(24px, 6vw, 34px)/1 'Syne', sans-serif;
+  font: 800 clamp(24px, 6vw, 34px)/1 'Marcellus', sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   animation: scStartupArrive 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -94,7 +94,7 @@
   width: 30px;
   height: 30px;
   border: 2px solid rgba(255, 252, 248, 0.2);
-  border-top-color: #c59b4e;
+  border-top-color: #B9764A;
   border-radius: 50%;
   animation: scStartupSpin 0.85s linear infinite;
 }
@@ -194,7 +194,7 @@
 .sc-auth-brand {
   position: relative;
   z-index: 2;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Marcellus', sans-serif;
   font-weight: 800;
   font-size: 28px;
   letter-spacing: 0.06em;
@@ -267,7 +267,7 @@
 .sc-auth-view.is-active { display: flex; }
 
 .sc-auth-title {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Marcellus', sans-serif;
   font-size: 28px;
   font-weight: 800;
   color: var(--auth-ink);
@@ -288,7 +288,7 @@
   display: flex;
   align-items: center;
   background: #FFFFFF;
-  border: 1.5px solid rgba(15, 20, 25, 0.22);
+  border: 1.5px solid rgba(14, 59, 50, 0.22);
   border-radius: 14px;
   transition: border-color 0.18s var(--auth-ease), box-shadow 0.18s var(--auth-ease);
 }
@@ -433,7 +433,7 @@
   font-size: 18px;
   font-weight: 800;
   border-radius: 12px;
-  border: 1.5px solid rgba(15, 20, 25, 0.22);
+  border: 1.5px solid rgba(14, 59, 50, 0.22);
   background: #FFFFFF;
 }
 
@@ -443,7 +443,7 @@
   box-sizing: border-box;
   background:
     radial-gradient(120% 80% at 50% 38%, rgba(110, 44, 35, 0.62), transparent 68%),
-    linear-gradient(165deg, #1d1210 0%, #120e0d 60%, #0b0908 100%);
+    linear-gradient(165deg, #0E3B32 0%, #0A2A24 60%, #061B17 100%);
   gap: clamp(14px, 3vh, 24px);
 }
 .sc-startup-screen::before {
@@ -472,7 +472,7 @@
 }
 .sc-startup-emblem svg { width: 100%; height: 100%; animation: scStartupSpin 14s linear infinite; }
 .sc-startup-ring { fill: none; stroke: rgba(197, 155, 78, 0.18); stroke-width: 1; }
-.sc-startup-stitch { fill: none; stroke: #c59b4e; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 7 9; }
+.sc-startup-stitch { fill: none; stroke: #B9764A; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 7 9; }
 .sc-startup-loader {
   position: relative;
   width: min(180px, 48vw);
@@ -488,7 +488,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, #c59b4e, transparent);
+  background: linear-gradient(90deg, transparent, #B9764A, transparent);
   animation: scStartupThread 1.4s ease-in-out infinite;
 }
 .sc-startup-caption { letter-spacing: 0.04em; }
