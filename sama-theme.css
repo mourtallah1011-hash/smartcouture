@@ -16,7 +16,7 @@ button:active{opacity:.85}
 /* Comportement d'application : ni zoom ni rebond */
 html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 input,select,textarea{font-size:16px!important}
-html.auth-pending{background:#0E3B32 url(/icons/icon-192.png) center/96px no-repeat}
+html.auth-pending{background:#0E3B32}
 /* Écran d'ouverture : photo dans photos/accueil.jpg, fond vert sinon */
 .sc-startup-screen{background:linear-gradient(rgba(6,27,23,.25),rgba(6,27,23,.82)),#0E3B32!important;color:#fff}
 .sc-startup-screen *{color:#fff}
@@ -40,3 +40,40 @@ html.auth-pending{background:#0E3B32 url(/icons/icon-192.png) center/96px no-rep
 @keyframes sama-zoom{from{transform:scale(1)}to{transform:scale(1.08)}}
 @keyframes sama-logo{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sama-photo img,#scStartupScreen .sc-startup-brand img{animation:none!important}}
+
+/* Connexion : plein écran, couleurs Trame Émeraude */
+.sc-auth-overlay{padding:0!important;background:#F3F7F4!important;align-items:stretch!important;justify-content:stretch!important;place-items:stretch!important}
+.sc-auth-shell{width:100%!important;max-width:none!important;margin:0!important;min-height:100vh!important;min-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#F3F7F4!important;grid-template-rows:auto 1fr}
+.sc-auth-hero{background:linear-gradient(rgba(14,59,50,.62),rgba(6,27,23,.9)),url(/photos/couturiere-foulard.jpg) center 22%/cover,#0E3B32!important;align-items:center;text-align:center;justify-content:center!important;padding:calc(env(safe-area-inset-top,0px) + 34px) 24px 30px!important}
+.sc-auth-hero::after{display:none!important}
+.sc-auth-hero .sc-auth-tagline{margin-left:auto;margin-right:auto}
+.sc-auth-panel{width:100%;max-width:460px;justify-self:center;align-self:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}
+.sc-auth-title{color:#0E3B32}
+.sc-auth-submit{background:#0E3B32!important;color:#fff!important;box-shadow:inset 0 -2px 0 #B9764A}
+.sc-auth-link{color:#0E3B32!important}
+.sc-auth-control input{background:#fff!important;border-color:#C3D4CA!important}
+@media(min-width:861px){.sc-auth-shell{grid-template-columns:minmax(380px,46%) 1fr!important;grid-template-rows:1fr}.sc-auth-hero{padding:48px!important}}
+
+/* Plein écran, encoche et Dynamic Island comprises */
+html[data-page="login"],html[data-page="login"] body{background:#0A2A24;min-height:100%;margin:0}
+.sc-startup-screen::before{display:none!important}
+.sc-startup-screen{height:auto!important;width:auto!important}
+@media(display-mode:standalone){.sc-startup-screen,.sc-auth-overlay{min-height:100lvh}}
+.topbar{top:0;padding-top:calc(10px + env(safe-area-inset-top))!important}
+html:not([data-page="login"]) body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0A2A24;z-index:130;pointer-events:none}
+/* Connexion : même univers que le splash */
+.sc-auth-overlay{padding:0!important;align-items:stretch!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(rgba(10,42,36,.78),rgba(6,27,23,.96)),url(/photos/couturiere-foulard.jpg) center top/cover,#0A2A24!important}
+.sc-auth-shell{max-width:none!important;width:100%!important;min-height:100%;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;align-content:center;justify-content:center;grid-template-columns:minmax(0,440px)!important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media(min-width:861px){.sc-auth-shell{grid-template-columns:minmax(0,420px) minmax(0,440px)!important;gap:64px}}
+.sc-auth-hero,.sc-auth-panel{background:transparent!important;color:#fff!important;box-shadow:none!important}
+.sc-auth-hero::before,.sc-auth-hero::after{display:none!important}
+.sc-auth-overlay :is(.sc-auth-title,.sc-auth-sub,.sc-auth-field label,.sc-auth-check,.sc-auth-check span,.sc-auth-link,.sc-auth-footer,.sc-auth-divider,.sc-auth-tagline,.sc-auth-perks,.sc-auth-close){color:#fff!important}
+.sc-auth-link{text-decoration-color:#D99A70}
+.sc-auth-control{background:#fff!important;border-color:#C3D4CA!important;border-radius:10px!important}
+.sc-auth-control input{color:#10271F!important}
+.sc-auth-submit{background:#B9764A!important;color:#0A2A24!important;border-radius:10px!important}
+.sc-auth-close{background:rgba(255,255,255,.14)!important;top:calc(12px + env(safe-area-inset-top))!important}
+.sc-auth-overlay .sc-auth-link{background:transparent!important;border:0!important}
+.sc-auth-overlay .sc-auth-panel{padding:16px 24px 28px!important}
+.sc-auth-overlay .sc-auth-provider-btn,.sc-auth-overlay .sc-auth-provider-btn *{color:#10271F!important}
+.sc-auth-overlay .sc-auth-view{padding-left:24px!important;padding-right:24px!important}
