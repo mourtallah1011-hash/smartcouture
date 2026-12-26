@@ -3,7 +3,7 @@
 body,button,input,select,textarea{font-family:Figtree,system-ui,sans-serif}
 h1,h2,h3{font-family:Marcellus,Georgia,serif;font-synthesis:none;letter-spacing:.01em}
 button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
-button:active{transform:scale(.97)}
+button:active{opacity:.85}
 :focus-visible{outline:2px solid #B9764A;outline-offset:2px}
 .btn-primary,.nav-btn.active{box-shadow:inset 0 -2px 0 #B9764A}
 @media(hover:hover){.btn-primary:hover{box-shadow:inset 0 -3px 0 #B9764A,0 8px 20px rgba(14,59,50,.2)}}
@@ -13,3 +13,30 @@ button:active{transform:scale(.97)}
 .sc-startup-brand img{border-radius:18px;animation:sama-in .7s ease both}
 @keyframes sama-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Comportement d'application : ni zoom ni rebond */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-size:16px!important}
+html.auth-pending{background:#0E3B32 url(/icons/icon-192.png) center/96px no-repeat}
+/* Écran d'ouverture : photo dans photos/accueil.jpg, fond vert sinon */
+.sc-startup-screen{background:linear-gradient(rgba(6,27,23,.25),rgba(6,27,23,.82)),#0E3B32!important;color:#fff}
+.sc-startup-screen *{color:#fff}
+/* Logo entier, jamais rogné */
+.sc-startup-brand{width:auto!important;height:auto!important;overflow:visible!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.sc-startup-brand img,.sc-auth-brand img{position:static!important;width:240px!important;height:auto!important;max-width:80vw;border-radius:0!important;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;object-fit:contain!important;clip-path:none!important;transform:none}
+.sc-auth-brand img{width:180px!important}
+#scStartupScreen .sc-startup-brand img{width:250px!important;min-width:250px!important;max-width:80vw!important;max-height:none!important}
+
+/* Photos du splash : plein écran sur téléphone, photo entière sur fond flou en paysage */
+.sc-startup-screen{overflow:hidden}
+.sc-startup-screen>:not(.sama-photo){z-index:2;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.sama-photo{position:absolute;inset:0;z-index:0;overflow:hidden;opacity:0;transition:opacity .4s}
+.sama-photo.is-ready{opacity:1}
+.sama-photo img{width:100%;height:100%;object-fit:cover;object-position:var(--position);animation:sama-zoom 4s ease-out both}
+.sama-photo::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 32% at 50% 50%,rgba(6,27,23,.82),transparent),linear-gradient(rgba(6,27,23,.25),rgba(6,27,23,.15) 55%,rgba(6,27,23,.85))}
+@media(min-aspect-ratio:1/1){
+.sama-photo::before{content:"";position:absolute;inset:-40px;background:var(--photo) center/cover;filter:blur(28px) brightness(.55)}
+.sama-photo img{position:relative;object-fit:contain;object-position:center}}
+#scStartupScreen .sc-startup-brand img{animation:sama-logo .9s .2s cubic-bezier(.22,1,.36,1) both}
+@keyframes sama-zoom{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes sama-logo{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sama-photo img,#scStartupScreen .sc-startup-brand img{animation:none!important}}

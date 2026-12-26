@@ -4,7 +4,8 @@
 <head>
   <script>document.documentElement.classList.add("auth-pending");</script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no" />
+  <link rel="stylesheet" href="/sama-theme.css" />
   <meta name="theme-color" content="#0E3B32" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./auth.css" />
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/vendor/lucide.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
   <script src="./vendor/supabase.js"></script>
   <script src="./supabase-client.js"></script>
@@ -58,7 +59,7 @@
     }
     button, input, select, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; background: none; border: 0; transition: transform .18s var(--ease), background-color .18s var(--ease), border-color .18s var(--ease); }
-    button:active { transform: scale(0.97); }
+    button:active {  }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
       outline: 2px solid var(--ink);
       outline-offset: 2px;
@@ -389,7 +390,6 @@
     }
   </style>
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/sama-theme.css" />
 </head>
 <body>
   <div id="clientTrackingView" style="display:none;padding:14px;"></div>

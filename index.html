@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no" />
+  <link rel="stylesheet" href="/sama-theme.css" />
   <meta name="theme-color" content="#0E3B32" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,26 +16,24 @@
   <link rel="stylesheet" href="./auth.css" />
   <style>body { margin: 0; min-height: 100vh; background: #F3F7F4; font-family: Figtree, sans-serif; }</style>
   <script>window.SMARTCOUTURE_LOGIN_PAGE = true;</script>
-  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="/vendor/lucide.min.js"></script>
   <script src="./vendor/supabase.js"></script>
   <script src="./supabase-client.js"></script>
   <script defer src="./auth-errors.js"></script>
   <script defer src="./auth.js"></script>
   <script defer src="/pwa.js"></script>
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="/sama-theme.css" />
 </head>
 <body>
   <main class="sc-startup-screen" id="scStartupScreen" role="status" aria-live="polite" aria-label="Chargement de SAMA ATELIER">
     <div class="sc-startup-brand">
-      <span class="sc-startup-emblem" aria-hidden="true">
+      <span hidden class="sc-startup-emblem" aria-hidden="true">
         <svg viewBox="0 0 120 120" focusable="false">
           <circle class="sc-startup-ring" cx="60" cy="60" r="56" />
           <circle class="sc-startup-stitch" cx="60" cy="60" r="56" />
         </svg>
       </span>
-      <img src="/icons/icon-192.png" alt="" width="76" height="76" />
-      <span>SAMA ATELIER</span>
+      <img src="/branding/sama-atelier-sombre.svg" alt="SAMA ATELIER" width="220" height="106">
     </div>
     <span class="sc-startup-loader" aria-hidden="true"></span>
     <span class="sc-startup-caption">Votre atelier prend vie…</span>

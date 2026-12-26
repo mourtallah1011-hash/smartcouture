@@ -6,11 +6,22 @@
   let startupDismissal;
   let redirectingToDashboard = false;
 
+  function splashMinimum() {
+    try {
+      if (sessionStorage.getItem("sama_splash")) return 300;
+      sessionStorage.setItem("sama_splash", "1");
+    } catch (_) {}
+    return 3000;
+  }
+
+  let splashDuration = null;
+
   function dismissStartupScreen() {
+    if (splashDuration === null) splashDuration = splashMinimum();
     if (!window.SMARTCOUTURE_LOGIN_PAGE) return Promise.resolve();
     if (startupDismissal) return startupDismissal;
 
-    const remaining = Math.max(0, 550 - (Date.now() - startupStartedAt));
+    const remaining = Math.max(0, splashDuration - (Date.now() - startupStartedAt));
     startupDismissal = new Promise((resolve) => {
       setTimeout(() => {
         const screen = document.getElementById("scStartupScreen");
@@ -287,7 +298,7 @@
 
           <aside class="sc-auth-hero">
             <div>
-              <div class="sc-auth-brand">SMARTCOUTURE</div>
+              <div class="sc-auth-brand"><img src="/branding/sama-atelier-sombre.svg" alt="SAMA ATELIER" width="180" height="87"></div>
               <p class="sc-auth-tagline">Espace client & atelier. Suivez vos commandes, mesures et essayages en toute clarté.</p>
               <div class="sc-auth-perks">
                 <div>• Accès unifié aux fiches et suivis de tenues</div>
@@ -579,12 +590,19 @@
     }
     if (window.SMARTCOUTURE_LOGIN_PAGE && sessionData.session && !sessionSyncError && !isRecoveryCallback() && !hasCallbackError) {
       redirectingToDashboard = true;
+      // Session déjà ouverte : laisser le splash visible avant le tableau de bord.
+      if (splashDuration === null) splashDuration = splashMinimum();
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, splashDuration - (Date.now() - startupStartedAt))));
       window.location.replace("/dashboard");
       return client;
     }
 
-    const gatewayStatus = await gatewayStatusPromise;
-    window.__SmartCoutureGatewayStatus = gatewayStatus;
+    // Ne pas retarder le formulaire si la vérification du serveur est lente.
+    gatewayStatusPromise.then((status) => { window.__SmartCoutureGatewayStatus = status; });
+    const gatewayStatus = await Promise.race([
+      gatewayStatusPromise,
+      new Promise((resolve) => setTimeout(() => resolve(null), 700))
+    ]);
 
     SmartCoutureAuthUI.adapter = {
       async login({ email, password }) {

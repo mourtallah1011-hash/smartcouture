@@ -1,9 +1,18 @@
-const CACHE_NAME = "smartcouture-static-v3";
+const CACHE_NAME = "smartcouture-static-v5";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/auth.css",
   "/sama-theme.css",
+  "/photos/couturiere-foulard.jpg",
+  "/photos/mains-machine.jpg",
+  "/photos/aiguille.jpg",
+  "/photos/atelier-equipe.jpg",
+  "/photos/coupe-tissu.jpg",
+  "/photos/piquage.jpg",
+  "/photos/tenues.jpg",
+  "/vendor/lucide.min.js",
+  "/branding/sama-atelier-sombre.svg",
   "/auth-errors.js",
   "/auth.js",
   "/pwa.js",
