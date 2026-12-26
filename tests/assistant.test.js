@@ -71,7 +71,8 @@ test("assistant validates the Supabase session before requesting an AI response"
   assert.equal(requests[1].url, "https://api.openai.com/v1/responses");
   assert.equal(requests[1].options.headers.Authorization, "Bearer test-key");
   const providerRequest = JSON.parse(requests[1].options.body);
-  assert.equal(providerRequest.model, "gpt-4.1-mini");
+  assert.equal(providerRequest.model, "gpt-6-luna");
+  assert.deepEqual(providerRequest.reasoning, { effort: "none" });
   assert.match(providerRequest.instructions, /ne peux pas consulter les comptes/);
   assert.equal(providerRequest.input, "Comment préparer une couture ?");
   assert.equal(providerRequest.max_output_tokens, 500);
