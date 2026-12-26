@@ -1,6 +1,8 @@
 const { getSupabaseConfig } = require("./_supabase-config");
 
 const MAX_MESSAGE_LENGTH = 1200;
+// gpt-4.1-mini est retiré de l'API OpenAI le 14 janvier 2027 ; gpt-6-luna est le remplaçant annoncé.
+const DEFAULT_MODEL = "gpt-6-luna";
 
 function sendJson(response, status, payload) {
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -96,7 +98,9 @@ module.exports = async function assistant(request, response) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "gpt-4.1-mini",
+        model: process.env.OPENAI_ASSISTANT_MODEL || DEFAULT_MODEL,
+        // Sans raisonnement, les 500 jetons de sortie restent disponibles pour la réponse.
+        ...(process.env.OPENAI_ASSISTANT_MODEL ? {} : { reasoning: { effort: "none" } }),
         instructions: "Tu es l’assistant de SmartCouture, une application d’atelier de couture. Réponds en français, clairement et de façon concise, avec des conseils utiles en couture, organisation d’atelier et utilisation générale de l’application. Tu ne peux pas consulter les comptes, commandes, clients ou données SmartCouture et tu ne peux pas exécuter d’action dans l’application. Ne prétends jamais l’inverse. Pour toute demande d’action ou de donnée privée, explique cette limite.",
         input: message,
         max_output_tokens: 500,
