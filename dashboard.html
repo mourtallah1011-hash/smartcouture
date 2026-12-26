@@ -254,6 +254,18 @@
     .field-row { display: flex; gap: 6px; align-items: center; }
     .mic-mini { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; flex-shrink: 0; }
     .mic-mini.on { background: var(--err); color: #fff; border-color: var(--err); animation: pulseMic 1s infinite; }
+    .dictation-status {
+      display: none;
+      margin: 8px 16px 0;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,.92);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    .dictation-status.show { display: block; }
     @keyframes pulseMic { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.35); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
     .list-stack { display: flex; flex-direction: column; gap: 8px; }
     .row-card { background: rgba(255, 255, 255, 0.88); border: 1px solid var(--line); border-radius: 16px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -408,6 +420,8 @@
     </div>
   </header>
 
+  <div class="dictation-status no-print" id="voiceDictationStatus" role="status" aria-live="polite"></div>
+
   <div class="notif-panel no-print" id="notifPanel"></div>
 
   <div class="drawer-backdrop no-print" id="drawerBackdrop"></div>
@@ -517,16 +531,16 @@
               <div class="field"><label>Prénom</label><div class="field-row"><input class="input" id="stPrenom" /><button class="mic-mini" type="button" data-mic="stPrenom" aria-label="Dicter prénom"><i data-lucide="mic" class="ico"></i></button></div></div>
               <div class="field"><label>Nom</label><div class="field-row"><input class="input" id="stNom" /><button class="mic-mini" type="button" data-mic="stNom" aria-label="Dicter nom"><i data-lucide="mic" class="ico"></i></button></div></div>
               <div class="field"><label>Téléphone / WhatsApp</label><div class="field-row"><input class="input" id="stTel" placeholder="+221 77..." /><button class="mic-mini" type="button" data-mic="stTel" aria-label="Dicter téléphone"><i data-lucide="mic" class="ico"></i></button></div></div>
-              <div class="field"><label>Adresse</label><input class="input" id="stAdresse" /></div>
+              <div class="field"><label>Adresse</label><div class="field-row"><input class="input" id="stAdresse" /><button class="mic-mini" type="button" data-mic="stAdresse" aria-label="Dicter adresse"><i data-lucide="mic" class="ico"></i></button></div></div>
             </div>
             <div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="btn-primary" id="toStep2">Continuer</button></div>
           </div>
 
           <div id="step-2" style="display:none;">
             <div class="form-grid">
-              <div class="field"><label>Type de vêtement</label><input class="input" id="stType" value="Grand boubou" /></div>
-              <div class="field"><label>Tissu</label><input class="input" id="stTissu" value="Bazin riche" /></div>
-              <div class="field"><label>Référence du tissu (facultative)</label><input class="input" id="stTissuRef" /></div>
+              <div class="field"><label>Type de vêtement</label><div class="field-row"><input class="input" id="stType" value="Grand boubou" /><button class="mic-mini" type="button" data-mic="stType" aria-label="Dicter type de vêtement"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Tissu</label><div class="field-row"><input class="input" id="stTissu" value="Bazin riche" /><button class="mic-mini" type="button" data-mic="stTissu" aria-label="Dicter tissu"><i data-lucide="mic" class="ico"></i></button></div></div>
+              <div class="field"><label>Référence du tissu (facultative)</label><div class="field-row"><input class="input" id="stTissuRef" /><button class="mic-mini" type="button" data-mic="stTissuRef" aria-label="Dicter référence du tissu"><i data-lucide="mic" class="ico"></i></button></div></div>
               <div class="field"><label>Photo du tissu (facultative, JPEG/PNG/WebP, 8 Mo max.)</label><input class="input" id="stFabricPhoto" type="file" accept="image/jpeg,image/png,image/webp" /></div>
               <div class="field"><label>Prix total (FCFA)</label><input class="input num" type="number" id="stTotal" value="50000" min="0" /></div>
               <div class="field"><label>Acompte versé (FCFA)</label><input class="input num" type="number" id="stDeposit" value="20000" min="0" /></div>
@@ -839,6 +853,20 @@
     let failedVoiceButton = null;
     const voiceCallbacks = {
       onState(listening, button, details) {
+        const status = $("#voiceDictationStatus");
+        if (details?.phase === "listening") {
+          status.textContent = "Écoute en cours…";
+          status.classList.add("show");
+        } else if (details?.phase === "transcribing") {
+          status.textContent = "Transcription récupérée — vérifiez le texte avant enregistrement.";
+          status.classList.add("show");
+        } else if (details?.phase === "finished") {
+          status.textContent = details.transcriptReceived ? "Terminé — texte prêt à être corrigé." : "Terminé — aucune transcription reçue.";
+          status.classList.add("show");
+        } else if (details?.phase === "error") {
+          status.textContent = "Erreur de microphone — aucune mesure incertaine n’a été enregistrée.";
+          status.classList.add("show");
+        }
         if (button?.matches(".js-voice-assistant")) {
           if (!listening && failedVoiceButton === button) {
             failedVoiceButton = null;
@@ -859,6 +887,9 @@
         }
       },
       onError(message, button) {
+        const status = $("#voiceDictationStatus");
+        status.textContent = `Erreur — ${message}`;
+        status.classList.add("show");
         if (button?.matches(".js-voice-assistant")) {
           failedVoiceButton = button;
           $("#voiceAssistantPanel").hidden = false;
@@ -866,6 +897,12 @@
           $("#voiceAssistantStatus").textContent = message;
         }
         toast(message);
+      },
+      onInterim(text, button) {
+        if (button?.matches(".js-voice-assistant")) return;
+        const status = $("#voiceDictationStatus");
+        status.textContent = `Transcription en cours… ${text}`;
+        status.classList.add("show");
       }
     };
     const voiceController = window.SmartCoutureVoice?.create(window, voiceCallbacks) || {
@@ -885,7 +922,16 @@
         btn.onclick = () => startVoiceDictation(btn, (text) => { const inp = $(`#${btn.dataset.mic}`); if (inp) { inp.value = text; inp.dispatchEvent(new Event("input")); } });
       });
       document.querySelectorAll("[data-mic-num]").forEach((btn) => {
-        btn.onclick = () => startVoiceDictation(btn, (text) => { const m = text.replace(",", ".").match(/\d+(\.\d+)?/); const inp = $(`#${btn.dataset.micNum}`); if (inp && m) { inp.value = m[0]; inp.dispatchEvent(new Event("input")); } else toast("Aucun chiffre détecté"); });
+        btn.onclick = () => startVoiceDictation(btn, (text) => {
+          const value = window.SmartCoutureVoice?.parseSpokenNumber?.(text);
+          const inp = $(`#${btn.dataset.micNum}`);
+          if (inp && value !== null && value !== undefined) {
+            inp.value = String(value);
+            inp.dispatchEvent(new Event("input"));
+          } else {
+            toast("Mesure incertaine — dictez un chiffre unique ou saisissez-le au clavier.");
+          }
+        });
       });
       document.querySelectorAll(".js-voice-assistant").forEach((btn) => {
         btn.onclick = () => {
@@ -1150,12 +1196,12 @@
         <div class="form-grid">
           <div class="field"><label>Prénom</label><div class="field-row"><input class="input" id="prePrenom" /><button class="mic-mini" type="button" data-pre-mic="prePrenom"><i data-lucide="mic" class="ico"></i></button></div></div>
           <div class="field"><label>Nom</label><div class="field-row"><input class="input" id="preNom" /><button class="mic-mini" type="button" data-pre-mic="preNom"><i data-lucide="mic" class="ico"></i></button></div></div>
-          <div class="field"><label>Téléphone / WhatsApp</label><input class="input" id="preTel" placeholder="+221 77..." /></div>
-          <div class="field"><label>Adresse</label><input class="input" id="preAdresse" /></div>
-          <div class="field"><label>Épaules (cm)</label><input class="input num" type="number" id="preEpaules" /></div>
-          <div class="field"><label>Poitrine (cm)</label><input class="input num" type="number" id="prePoitrine" /></div>
-          <div class="field"><label>Taille (cm)</label><input class="input num" type="number" id="preTaille" /></div>
-          <div class="field"><label>Manche (cm)</label><input class="input num" type="number" id="preManche" /></div>
+          <div class="field"><label>Téléphone / WhatsApp</label><div class="field-row"><input class="input" id="preTel" placeholder="+221 77..." /><button class="mic-mini" type="button" data-mic="preTel" aria-label="Dicter téléphone"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Adresse</label><div class="field-row"><input class="input" id="preAdresse" /><button class="mic-mini" type="button" data-mic="preAdresse" aria-label="Dicter adresse"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Épaules (cm)</label><div class="field-row"><input class="input num" type="number" id="preEpaules" /><button class="mic-mini" type="button" data-mic-num="preEpaules" aria-label="Dicter épaules"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Poitrine (cm)</label><div class="field-row"><input class="input num" type="number" id="prePoitrine" /><button class="mic-mini" type="button" data-mic-num="prePoitrine" aria-label="Dicter poitrine"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Taille (cm)</label><div class="field-row"><input class="input num" type="number" id="preTaille" /><button class="mic-mini" type="button" data-mic-num="preTaille" aria-label="Dicter taille"><i data-lucide="mic" class="ico"></i></button></div></div>
+          <div class="field"><label>Manche (cm)</label><div class="field-row"><input class="input num" type="number" id="preManche" /><button class="mic-mini" type="button" data-mic-num="preManche" aria-label="Dicter manche"><i data-lucide="mic" class="ico"></i></button></div></div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
           <button class="btn-ghost" id="preCancel">Annuler</button>
@@ -1163,7 +1209,12 @@
         </div>`;
       $("#modalBackdrop").classList.add("open"); refreshIcons();
       $("#mClose").onclick = $("#preCancel").onclick = () => $("#modalBackdrop").classList.remove("open");
-      box.querySelectorAll("[data-pre-mic]").forEach((btn) => { btn.onclick = () => startVoiceDictation(btn, (txt) => { $(`#${btn.dataset.preMic}`).value = txt; }); });
+      box.querySelectorAll("[data-pre-mic]").forEach((btn) => {
+        btn.onclick = () => startVoiceDictation(btn, (txt) => {
+          const inp = $(`#${btn.dataset.preMic}`);
+          if (inp) { inp.value = txt; inp.dispatchEvent(new Event("input")); }
+        });
+      });
       $("#preSave").onclick = () => {
         const prenom = ($("#prePrenom").value || "").trim(), nom = ($("#preNom").value || "").trim();
         if (!prenom || !nom) { toast("Prénom et nom requis"); return; }
