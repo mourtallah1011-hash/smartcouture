@@ -1173,8 +1173,22 @@
       return { cls: "ok", top: "Délai", main: `${diffDays}j` };
     }
 
+    function resetStudio() {
+      document.querySelectorAll("#page-studio input, #page-studio textarea").forEach((f) => { f.value = f.type === "file" ? "" : f.defaultValue; });
+      document.querySelectorAll("#page-studio select").forEach((s) => { s.selectedIndex = Math.max(0, [...s.options].findIndex((o) => o.defaultSelected)); });
+      state.selectedModel = null;
+      $("#modeExisting").click();
+      document.querySelector('.step-pill[data-step="1"]').click();
+      $("#stTotal").dispatchEvent(new Event("input"));
+    }
+
     function navigate(page) {
-      if (page !== state.page) state.previousPage = state.page;
+      if (page !== state.page) {
+        state.previousPage = state.page;
+        // Recherches et filtres repartent à zéro quand on change d'écran.
+        ["#globalSearchInput", "#clientSearch", "#catSearch", "#catOccasionFilter"].forEach((id) => { if ($(id)) $(id).value = ""; });
+        state.catSub = null; state.catMorph = null; state.orderStatus = "Toutes";
+      }
       state.page = page;
       if (page === "parametres") state.settingsMobileDetail = false;
       document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
@@ -1785,7 +1799,7 @@
       state.orders.unshift(order);
       pushNotif("Commandes", `Nouvelle commande ${order.id}`, `${prenom} ${nom} — ${order.type}`, "commandes");
       $("#stFabricPhoto").value = "";
-      saveState(); renderAll(); sgDone("Commande enregistrée", { back: true, time: 5000, extra: ["Voir et envoyer sur WhatsApp", () => openOrderModal(order.id, true)] });
+      saveState(); resetStudio(); renderAll(); sgDone("Commande enregistrée", { back: true, time: 5000, extra: ["Voir et envoyer sur WhatsApp", () => openOrderModal(order.id, true)] });
       } catch (error) {
         console.error("[SmartCouture] Enregistrement de la commande impossible", error);
         toast(error.message || "La commande n’a pas pu être enregistrée.");

@@ -16,3 +16,6 @@ Contacts iPhone : Safari ne fournit pas le sélecteur par défaut ; repli par fi
 
 ## Version 3
 Confirmation puis retour après enregistrement (contact, commande, statut, profil, sécurité), bouton OK sur l’abonnement, couture du bouton corrigée, cache v13.
+
+## Version 4
+Confirmation centrée et plus petite, débordement du profil corrigé, recherches et filtres vidés au changement d’écran, Studio vidé après une commande, cache v14.

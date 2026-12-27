@@ -175,6 +175,7 @@ window.sgDone = async (title, { back = false, saved = false, time = 1800, note =
   let timer;
   ok.onclick = () => dialog.close();
   dialog.append(ok);
+  dialog.tabIndex = -1; dialog.autofocus = true;
   if (extra) {
     const more = el("button", { type: "button", className: "sg-extra", textContent: extra[0] });
     more.onclick = () => { after = extra[1]; dialog.close(); };
@@ -183,5 +184,6 @@ window.sgDone = async (title, { back = false, saved = false, time = 1800, note =
   dialog.addEventListener("close", () => { clearTimeout(timer); dialog.remove(); after(); }, { once: true });
   document.body.append(dialog);
   dialog.showModal();
+  dialog.focus();
   timer = setTimeout(() => dialog.close(), time);
 };
