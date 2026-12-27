@@ -101,3 +101,8 @@ html body,html:not([data-page="login"]) body{height:100vh;min-height:100vh}}
 /* Dictée seule : pas d'assistant IA */
 #voiceAssistantPanel .voice-assistant-actions button:not(#voiceStop),#voiceAssistantPanel [id*="Response"],#voiceAssistantPanel [id*="Answer"],#voiceAssistantPanel [id*="Reply"]{display:none!important}
 #voiceSend,#voiceAssistantAnswer{display:none!important}
+
+/* Connexion immobile (le plein écran ne change pas) */
+.sc-auth-overlay,.sc-auth-overlay *{touch-action:pan-y}
+.sc-auth-overlay{overflow-x:hidden!important;overscroll-behavior:none}
+.sc-auth-shell{box-sizing:border-box}

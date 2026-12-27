@@ -21,8 +21,19 @@
   <script defer src="./auth-errors.js"></script>
   <script defer src="./auth.js"></script>
   <script defer src="/pwa.js"></script>
-  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="/sama-icon-v2.png" />
   <link rel="stylesheet" href="/sama-theme.css" />
+  <script>
+  /* Écran fixe : ni zoom ni déplacement au doigt */
+  ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener("touchmove", (e) => {
+    if (e.touches.length > 1) { e.preventDefault(); return; }
+    const login = e.target.closest && e.target.closest(".sc-auth-overlay");
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
+    if (login && !typing && login.scrollHeight <= login.clientHeight + 2) e.preventDefault();
+  }, { passive: false });
+  </script>
+  <link rel="apple-touch-icon" sizes="180x180" href="/sama-icon-v2.png" />
 </head>
 <body>
   <main class="sc-startup-screen" id="scStartupScreen" role="status" aria-live="polite" aria-label="Chargement de SAMA ATELIER">
