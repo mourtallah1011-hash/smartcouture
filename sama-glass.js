@@ -50,3 +50,138 @@
   let y = 0;
   addEventListener("scroll", () => { nav.classList.toggle("sg-mini", scrollY > y && scrollY > 40); y = scrollY; }, { passive: true });
 })();
+
+/* Recherche principale : lit les données déjà chargées et ouvre les écrans existants. */
+(() => {
+  const input = document.getElementById("globalSearchInput");
+  if (!input) return;
+  const box = document.body.appendChild(Object.assign(document.createElement("div"), { className: "sg-results no-print", hidden: true }));
+  const click = (sel) => document.querySelector(sel)?.click();
+  const item = (label, kind, run, words = "") => ({ label, kind, run, text: fold(`${label} ${kind} ${words}`) });
+  const all = () => [
+    ...[["accueil", "Accueil"], ["studio", "Studio", "nouvelle commande fiche mesures"], ["commandes", "Commandes", "suivi statuts"], ["clients", "Clients"], ["catalogue", "Catalogue", "modeles galerie"], ["parametres", "Paramètres", "compte"]]
+      .map(([id, label, words]) => item(label, "Page", () => navigate(id), words)),
+    ...[["profil", "Mon profil & photo"], ["securite", "Sécurité et mot de passe"], ["abonnement", "Mon abonnement", "offres prix"], ["aide", "Aide & FAQ"]]
+      .map(([id, label, words]) => item(label, "Réglage", () => openSettingsTab(id), words)),
+    item("Pré-enregistrer un client", "Action", () => { navigate("clients"); click("#btnNewClient"); }),
+    item("Assistant vocal", "Action", () => click(".js-voice-assistant"), "micro"),
+    ...(state.clients || []).map((c) => item(`${c.prenom || ""} ${c.nom || ""}`.trim(), "Client", () => {
+      navigate("clients");
+      const field = document.getElementById("clientSearch");
+      field.value = c.nom || c.prenom || "";
+      field.dispatchEvent(new Event("input"));
+    }, Object.values(c).filter((v) => typeof v === "string").join(" "))),
+    ...(state.orders || []).map((o) => {
+      const c = (state.clients || []).find((x) => x.id === o.clientId) || {};
+      return item(`${o.modelName || o.type || o.id} · ${c.prenom || ""} ${c.nom || ""}`, "Commande", () => openOrderModal(o.id), `${o.id} ${o.statut || ""}`);
+    }),
+    ...catalogModels().map((m) => item(m.name || m.title || m.ref || "Modèle", "Modèle", () => openCatalogLightbox(m.id, catalogModels()), `${m.ref || ""} ${m.category || ""}`))
+  ];
+  let found = [];
+  const close = () => { box.hidden = true; };
+  const open = (hit) => { close(); input.value = ""; input.blur(); hit.run(); };
+  const search = () => {
+    const words = fold(input.value.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return close();
+    found = all().filter((x) => words.every((w) => x.text.includes(w))).slice(0, 12);
+    box.replaceChildren(...found.map((hit) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.append(Object.assign(document.createElement("span"), { textContent: hit.label }), Object.assign(document.createElement("small"), { textContent: hit.kind }));
+      b.onclick = () => open(hit);
+      return b;
+    }));
+    if (!found.length) box.append(Object.assign(document.createElement("p"), { textContent: "Aucun résultat. Essayez un nom, un numéro ou un écran." }));
+    const r = input.getBoundingClientRect();
+    Object.assign(box.style, { top: `${r.bottom + 6}px`, left: "12px", right: "12px", maxWidth: "560px", margin: "0 auto" });
+    box.hidden = false;
+  };
+  input.setAttribute("autocomplete", "off");
+  input.addEventListener("input", search);
+  input.addEventListener("focus", search);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && found[0]) open(found[0]);
+    if (e.key === "Escape") close();
+  });
+  document.addEventListener("pointerdown", (e) => { if (e.target !== input && !box.contains(e.target)) close(); });
+})();
+
+/* Contacts : sélecteur du téléphone s'il existe, sinon fiche .vcf. Rien n'est enregistré sans validation. */
+(() => {
+  const read = (vcf) => {
+    const lines = vcf.replace(/\r?\n[ \t]/g, "").split(/END:VCARD/i)[0].split(/\r?\n/);
+    const get = (key) => lines.find((l) => new RegExp(`^(item\\d+\\.)?${key}[;:]`, "i").test(l))?.replace(/^[^:]*:/, "") || "";
+    const clean = (s) => s.replace(/\\([,;])/g, "$1").trim();
+    const [nom = "", prenom = ""] = get("N").split(";");
+    return { nom: clean(nom), prenom: clean(prenom), full: clean(get("FN")), tel: clean(get("TEL")), adresse: get("ADR").split(";").map(clean).filter(Boolean).join(", ") };
+  };
+  const fill = (prefix, c) => {
+    const words = (c.full || "").trim().split(/\s+/);
+    const nom = c.nom || (words.length > 1 ? words.pop() : "");
+    const values = { Prenom: c.prenom || words.join(" "), Nom: nom, Tel: c.tel, Adresse: c.adresse };
+    Object.entries(values).forEach(([key, value]) => {
+      const field = document.getElementById(prefix + key);
+      if (field && value) { field.value = value; field.dispatchEvent(new Event("input", { bubbles: true })); }
+    });
+  };
+  const pick = async (prefix) => {
+    if (navigator.contacts?.select) {
+      try {
+        const wanted = ["name", "tel", "address"];
+        const supported = await navigator.contacts.getProperties();
+        const [c] = await navigator.contacts.select(wanted.filter((k) => supported.includes(k)), { multiple: false });
+        if (c) fill(prefix, { full: c.name?.[0], tel: c.tel?.[0], adresse: c.address?.[0]?.addressLine?.join(", ") });
+      } catch (_) { toast("Aucun contact importé."); }
+      return;
+    }
+    const file = Object.assign(document.createElement("input"), { type: "file", accept: ".vcf,text/vcard" });
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      const contact = read(await file.files[0].text());
+      if (!contact.full && !contact.tel) return toast("Ce fichier n’est pas une fiche contact.");
+      fill(prefix, contact);
+    };
+    file.click();
+  };
+  const decorate = () => ["pre", "st"].forEach((prefix) => {
+    const first = document.getElementById(`${prefix}Prenom`);
+    const field = first?.closest(".field");
+    if (!field || first.dataset.sgImport) return;
+    first.dataset.sgImport = "1";
+    Object.entries({ Prenom: "given-name", Nom: "family-name", Tel: "tel", Adresse: "street-address" })
+      .forEach(([key, value]) => document.getElementById(prefix + key)?.setAttribute("autocomplete", value));
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "sg-import", textContent: "Importer depuis mes contacts" });
+    button.onclick = () => pick(prefix);
+    field.parentElement.before(button);
+  });
+  decorate();
+  new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* Confirmation puis retour. « Enregistré » ne s’affiche qu’après la réponse de la base. */
+window.sgDone = async (title, { back = false, saved = false, time = 1800, note = "", extra } = {}) => {
+  const target = back ? state.previousPage || "accueil" : null;
+  if (!saved) {
+    clearTimeout(workspaceSaveTimer);
+    try { await persistWorkspace(); }
+    catch (error) { console.error("[SAMA] Sauvegarde impossible", error); toast(error.message); return; }
+  }
+  const el = (tag, props) => Object.assign(document.createElement(tag), props);
+  const dialog = el("dialog", { className: "sg-done" });
+  dialog.append(el("i", { textContent: "✓" }), el("h3", { textContent: title }));
+  if (note) dialog.append(el("p", { textContent: note }));
+  const ok = el("button", { type: "button", className: "btn-primary", textContent: "OK" });
+  let after = () => { if (target && target !== state.page) navigate(target); };
+  let timer;
+  ok.onclick = () => dialog.close();
+  dialog.append(ok);
+  if (extra) {
+    const more = el("button", { type: "button", className: "sg-extra", textContent: extra[0] });
+    more.onclick = () => { after = extra[1]; dialog.close(); };
+    dialog.append(more);
+  }
+  dialog.addEventListener("close", () => { clearTimeout(timer); dialog.remove(); after(); }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  timer = setTimeout(() => dialog.close(), time);
+};

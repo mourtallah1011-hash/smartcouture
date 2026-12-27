@@ -25,3 +25,19 @@ svg.sg-go .swing{transform-origin:12px 4px;animation:sg-swing 1s}svg.sg-go .draw
 .sg-plan em{position:absolute;top:-13px;right:18px;font:700 13px Figtree,sans-serif;padding:3px 14px;border-radius:20px;background:#A8552C;color:#fff;animation:sg-bob 2.4s 3}
 @keyframes sg-bob{50%{translate:0 -4px}}
 .bottom-nav .b-btn.active,.bottom-nav .b-btn.active svg{color:#0E3B32!important;font-weight:700}
+/* Plus d'écran vert entre le splash et l'application */
+html.auth-pending,html.sg-loading{background:#F3F7F4!important}
+html.sg-loading #appMain{visibility:hidden}
+html.sg-loading::after{content:"";position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;width:40%;background:#B9764A;z-index:9999;animation:sg-load 1s ease-in-out infinite}
+@keyframes sg-load{from{translate:-100% 0}to{translate:260% 0}}
+.sg-results{position:fixed;z-index:9998;max-height:55vh;overflow:auto;background:#FAFCFB;border:1px solid #C9D8CF;border-radius:20px;box-shadow:0 18px 44px rgba(6,27,23,.28);padding:6px}
+.sg-results button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:46px;align-items:center;padding:8px 12px;border:0;background:none;text-align:left;color:#10271F;border-radius:14px}
+.sg-results button:hover,.sg-results button:focus-visible{background:#E1EEE7}.sg-results small{color:#4F665D}.sg-results p{padding:10px 12px;margin:0;color:#4F665D}
+.sg-import{width:100%;margin:8px 0;min-height:46px;border-radius:14px;border:1px dashed #B9764A;background:#fff;color:#0E3B32;font-weight:700}
+/* La couture du bouton disparaît après l'animation */
+.btn-primary.sg-sew{background-size:0 2px}
+.sg-done{border:0;border-radius:30px;padding:24px;width:min(86vw,340px);text-align:center;color:#10271F;background:#FAFCFB;box-shadow:0 20px 60px rgba(6,27,23,.35)}
+.sg-done[open]{animation:sg-pop .45s}.sg-done::backdrop{background:rgba(6,27,23,.45)}
+.sg-done i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto;border-radius:50%;background:#0E3B32;color:#fff;font:700 30px/1 system-ui;animation:sg-pop .6s}
+.sg-done .btn-primary{width:100%;justify-content:center;min-height:46px}
+.sg-extra{width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#0E3B32;font-weight:700;text-decoration:underline}

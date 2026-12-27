@@ -9,3 +9,10 @@ Vérifié : 46 tests réussis ; essai sur écran 390 px avec la connexion neutra
 À tester par vous : connexion réelle, commande, modales, assistant vocal, mode hors ligne, iPhone.
 
 Publication : créez une branche, copiez le contenu de ce dossier dans le dépôt (gardez `.git`), commit et push. Testez l’aperçu Vercel, puis fusionnez.
+
+## Version 2
+Démarrage sans écran vert (dashboard.html), recherche principale et import de contacts (sama-glass.js), cache v12.
+Contacts iPhone : Safari ne fournit pas le sélecteur par défaut ; repli par fiche .vcf. Supabase et API inchangés.
+
+## Version 3
+Confirmation puis retour après enregistrement (contact, commande, statut, profil, sécurité), bouton OK sur l’abonnement, couture du bouton corrigée, cache v13.

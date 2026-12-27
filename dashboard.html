@@ -1174,6 +1174,7 @@
     }
 
     function navigate(page) {
+      if (page !== state.page) state.previousPage = state.page;
       state.page = page;
       if (page === "parametres") state.settingsMobileDetail = false;
       document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
@@ -1290,7 +1291,7 @@
           tel: ($("#preTel").value || "").trim(), adresse: ($("#preAdresse").value || "").trim(),
           mesures: { epaules: Number($("#preEpaules").value) || 0, poitrine: Number($("#prePoitrine").value) || 0, taille: Number($("#preTaille").value) || 0, manche: Number($("#preManche").value) || 0 }
         });
-        saveState(); $("#modalBackdrop").classList.remove("open"); renderAll(); toast("Client pré-enregistré");
+        saveState(); $("#modalBackdrop").classList.remove("open"); renderAll(); sgDone("Contact enregistré");
       };
     }
 
@@ -1446,7 +1447,7 @@
       $("#mClose").onclick = () => $("#modalBackdrop").classList.remove("open");
       $("#btnWaInvoice").onclick = () => WhatsAppService.openClickToChat(c.tel, WhatsAppService.buildInvoiceMessage(o, c));
       $("#btnCopyTrack").onclick = () => { navigator.clipboard?.writeText(`${location.origin}/suivi?token=${encodeURIComponent(o.trackingToken)}`); toast("Lien de suivi copié"); };
-      $("#mStatus").onchange = (e) => { o.statut = e.target.value; pushNotif("Commandes", `${o.id} — ${o.statut}`, `Statut mis à jour pour ${c.prenom || ""} ${c.nom || ""}.`, "commandes"); renderAll(); openOrderModal(o.id, false); };
+      $("#mStatus").onchange = (e) => { o.statut = e.target.value; pushNotif("Commandes", `${o.id} — ${o.statut}`, `Statut mis à jour pour ${c.prenom || ""} ${c.nom || ""}.`, "commandes"); renderAll(); $("#modalBackdrop").classList.remove("open"); sgDone("Statut enregistré"); };
       $("#btnPrintInvoice").onclick = () => printDoc(o, c, false);
       $("#btnPrintTech").onclick = () => printDoc(o, c, true);
     }
@@ -1509,7 +1510,7 @@
             if (data.user) window.__SmartCoutureUser = data.user;
             $("#secPass").value = "";
             $("#secPassConfirm").value = "";
-            toast(attributes.email ? "Demande acceptée. Confirmez le changement d’adresse depuis l’e-mail reçu." : "Mot de passe mis à jour.");
+            sgDone(attributes.email ? "Demande acceptée" : "Mot de passe mis à jour", { back: true, saved: true, time: attributes.email ? 6000 : 1800, note: attributes.email ? "Confirmez le changement d’adresse depuis l’e-mail reçu." : "" });
           } catch (error) {
             console.error("[SmartCouture] Mise à jour du compte impossible", {
               code: error?.code || null,
@@ -1530,6 +1531,7 @@
             return `<label class="sg-plan"><input type="radio" name="sgPlan" ${p.id === state.atelier.planId ? "checked" : ""}>${off > 0 ? `<em>−${off} %</em>` : ""}<span class="sg-top"><b>${p.name}</b><strong>${fmtFCFA(p.price)} / ${p.period}</strong></span><span class="sg-more"><span>✓ Max ${p.maxClients} clients<br>✓ Max ${p.maxModels} modèles${p.id === state.atelier.planId ? "<br>Votre offre actuelle" : ""}</span></span></label>`;
           }).join("")}</div>
           <p style="font-size:13px;color:var(--muted);margin-top:12px;">Tarifs indicatifs : la souscription et le paiement ne sont pas encore disponibles dans l’application.</p>
+          <button type="button" class="btn-primary" style="width:100%;justify-content:center;" onclick="navigate(state.previousPage || 'accueil')">OK</button>
           <h4 style="margin:14px 0 8px;">Factures d'abonnement</h4>
           <div class="list-stack">${state.atelier.invoices.map(f => `<div class="row-card"><span>${f.id} · ${f.date}</span><strong>${fmtFCFA(f.amount)}</strong><span class="badge">${f.status}</span></div>`).join("")}</div>`;
       } else if (state.settingsTab === "aide") {
@@ -1571,7 +1573,7 @@
             await persistWorkspace();
             renderProfile();
             renderHome();
-            toast("Profil enregistré.");
+            sgDone("Profil enregistré", { back: true, saved: true });
           } catch (error) {
             Object.assign(state.atelier, previous);
             console.error("[SmartCouture] Enregistrement du profil impossible", error);
@@ -1783,7 +1785,7 @@
       state.orders.unshift(order);
       pushNotif("Commandes", `Nouvelle commande ${order.id}`, `${prenom} ${nom} — ${order.type}`, "commandes");
       $("#stFabricPhoto").value = "";
-      saveState(); renderAll(); openOrderModal(order.id, true);
+      saveState(); renderAll(); sgDone("Commande enregistrée", { back: true, time: 5000, extra: ["Voir et envoyer sur WhatsApp", () => openOrderModal(order.id, true)] });
       } catch (error) {
         console.error("[SmartCouture] Enregistrement de la commande impossible", error);
         toast(error.message || "La commande n’a pas pu être enregistrée.");
@@ -1842,8 +1844,15 @@
       if (!client) { window.location.replace("/"); return; }
       const { data, error } = await client.auth.getSession();
       if (error || !data?.session) { window.location.replace("/"); return; }
-      // Vérifier la session auprès du serveur avant d'afficher l'application.
-      const check = client.auth.getUser ? await client.auth.getUser() : null;
+      // Coquille visible tout de suite, inactive tant que les données ne sont pas là.
+      document.body.inert = true;
+      document.documentElement.classList.replace("auth-pending", "sg-loading");
+      const ready = () => { document.body.inert = false; document.documentElement.classList.remove("auth-pending", "sg-loading"); };
+      // Session vérifiée auprès du serveur en parallèle du chargement des données.
+      const checking = client.auth.getUser ? client.auth.getUser() : Promise.resolve(null);
+      const hydrating = hydrateState();
+      hydrating.catch(() => {});
+      const check = await checking;
       if (check?.error && [401, 403].includes(check.error.status)) {
         await client.auth.signOut({ scope: "local" });
         window.location.replace("/");
@@ -1851,7 +1860,7 @@
       }
       refreshIcons();
       try {
-        await hydrateState();
+        await hydrating;
       } catch (error) {
         console.error("[SmartCouture] Chargement du workspace impossible", error);
         const message = document.createElement("main");
@@ -1859,17 +1868,16 @@
         message.style.cssText = "max-width:680px;margin:12vh auto;padding:24px;font:16px/1.5 Figtree,sans-serif;background:#fff;border:1px solid #ddd;border-radius:16px";
         message.textContent = `${error.message} Vérifiez que la migration Supabase a été appliquée et que les variables Vercel sont configurées.`;
         document.body.replaceChildren(message);
-        document.documentElement.classList.remove("auth-pending");
+        ready();
         return;
       }
-      try {
-        await refreshSharedCatalog();
-      } catch (error) {
+      if (!checkPublicTracking()) renderAll();
+      ready();
+      refreshSharedCatalog().then(renderAll).catch((error) => {
         state.catalogError = error.message;
         console.error("[SmartCouture] Bibliothèque commune indisponible", error);
-      }
-      if (!checkPublicTracking()) renderAll();
-      document.documentElement.classList.remove("auth-pending");
+        renderAll();
+      });
     })();
   </script>
   <script>window.addEventListener("pageshow", (event) => { if (event.persisted) window.location.reload(); });</script>
