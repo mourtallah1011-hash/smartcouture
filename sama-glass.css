@@ -1,0 +1,27 @@
+/* SAMA ATELIER : verre, animations, abonnement. Habillage uniquement. */
+.bottom-nav,#modalBox,.account-drawer,.notif-panel{-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+#modalBox,.account-drawer,.notif-panel{background:rgba(250,252,251,.9)!important}
+.bottom-nav{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:36px!important;background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.5))!important;border:1px solid #fff!important;box-shadow:inset 0 1px 1px #fff,0 10px 30px rgba(14,59,50,.2)!important;padding-bottom:6px!important;padding-top:6px!important;touch-action:none;transition:left .35s,right .35s}
+.bottom-nav.sg-mini{left:36px!important;right:36px!important}.bottom-nav .b-btn span{transition:opacity .25s}.bottom-nav.sg-mini .b-btn span{opacity:0}
+.bottom-nav .b-btn{position:relative;z-index:1;background:none!important;box-shadow:none!important}
+.sg-lens{position:absolute;left:0;top:4px;bottom:4px;border-radius:30px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px #fff,inset 0 -6px 12px rgba(185,118,74,.25),0 4px 14px rgba(14,59,50,.16);pointer-events:none;transition:transform .45s cubic-bezier(.3,1.5,.5,1),width .3s,scale .2s}
+.sg-press .sg-lens{scale:1.12 1.14}
+svg.sg-go .a,svg.sg-go .b{transform-origin:12px 12px;animation:sg-a .7s}svg.sg-go .b{animation-name:sg-b}
+svg.sg-go .swing{transform-origin:12px 4px;animation:sg-swing 1s}svg.sg-go .draw{stroke-dasharray:1;animation:sg-draw .9s}svg.sg-go .turn{transform-origin:12px 12px;animation:sg-turn .8s}
+@keyframes sg-a{30%,70%{transform:rotate(16deg)}}@keyframes sg-b{30%,70%{transform:rotate(-16deg)}}
+@keyframes sg-swing{20%{transform:rotate(14deg)}45%{transform:rotate(-10deg)}70%{transform:rotate(5deg)}}
+@keyframes sg-draw{from{stroke-dashoffset:1}}@keyframes sg-turn{to{transform:rotate(180deg)}}
+.btn-primary.sg-sew{background-image:repeating-linear-gradient(90deg,#E5A67A 0 8px,transparent 8px 13px);background-repeat:no-repeat;background-position:0 calc(100% - 4px);animation:sg-sew .7s steps(10)}
+@keyframes sg-sew{from{background-size:0 2px}to{background-size:100% 2px}}
+.step-row.done{animation:sg-in .45s both}@keyframes sg-in{from{opacity:0;transform:translateX(-12px)}}
+.sg-plans{display:grid;gap:22px;padding-top:12px}
+.sg-plan{display:block;position:relative;padding:18px 16px;border-radius:24px;border:2px solid var(--line);background:#fff;cursor:pointer;transition:background .35s,color .35s,box-shadow .35s}
+.sg-plan input{position:absolute;opacity:0;pointer-events:none}.sg-plan:has(:focus-visible){outline:3px solid #B9764A}
+.sg-plan:has(:checked){background:linear-gradient(135deg,#1F6654,#082720);color:#fff;border-color:#E5A67A;box-shadow:0 16px 32px rgba(14,59,50,.32);animation:sg-pop .5s}
+@keyframes sg-pop{40%{scale:1.03}70%{scale:.99}}
+.sg-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.sg-top b{font:400 18px Marcellus,serif}.sg-top strong{font-size:20px}
+.sg-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s}.sg-more>span{overflow:hidden;font-size:13px;line-height:1.9}
+.sg-plan :checked~.sg-more{grid-template-rows:1fr}
+.sg-plan em{position:absolute;top:-13px;right:18px;font:700 13px Figtree,sans-serif;padding:3px 14px;border-radius:20px;background:#A8552C;color:#fff;animation:sg-bob 2.4s 3}
+@keyframes sg-bob{50%{translate:0 -4px}}
+.bottom-nav .b-btn.active,.bottom-nav .b-btn.active svg{color:#0E3B32!important;font-weight:700}
