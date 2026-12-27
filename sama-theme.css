@@ -77,3 +77,16 @@ html:not([data-page="login"]) body::after{content:"";position:fixed;top:0;left:0
 .sc-auth-overlay .sc-auth-panel{padding:16px 24px 28px!important}
 .sc-auth-overlay .sc-auth-provider-btn,.sc-auth-overlay .sc-auth-provider-btn *{color:#10271F!important}
 .sc-auth-overlay .sc-auth-view{padding-left:24px!important;padding-right:24px!important}
+
+/* iPhone installé : couvrir toute la hauteur, bande du bas comprise */
+@media(display-mode:standalone){
+html{min-height:calc(100% + env(safe-area-inset-top))}
+.sc-startup-screen,.sc-auth-overlay{bottom:auto!important;height:100vh!important;min-height:100vh!important}}
+/* En-tête de l'application : même vert jusque sous la Dynamic Island */
+.topbar{background:#0E3B32!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:#0E3B32!important}
+html:not([data-page="login"]) body::after{background:#0E3B32}
+.topbar #btnProfileMenu,.topbar #btnProfileMenu *:not(img){color:#fff!important}
+.topbar .nav-btn:not(.active){color:#fff}
+.topbar .nav-btn.active{background:#B9764A;color:#0A2A24}
+.sc-auth-control{overflow:hidden}
+.topbar .btn-primary{background:#B9764A!important;color:#0A2A24!important}
