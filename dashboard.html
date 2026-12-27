@@ -662,12 +662,12 @@
 
   <section class="voice-assistant-panel no-print" id="voiceAssistantPanel" hidden aria-label="Assistant vocal">
     <div class="voice-assistant-head">
-      <strong>Assistant vocal</strong>
+      <strong>Dictée vocale</strong>
       <span class="voice-state-badge" id="voiceStateBadge" data-state="ready">Prêt</span>
       <button class="btn-ghost" id="voiceAssistantClose" type="button" aria-label="Fermer">Fermer</button>
     </div>
     <label class="field" for="voiceTranscript" style="margin-top:10px;">
-      <span>Texte reconnu — vérifiez ou corrigez avant l’envoi</span>
+      <span>Texte reconnu — vérifiez ou corrigez</span>
       <textarea class="input" id="voiceTranscript" maxlength="1200" rows="3"></textarea>
     </label>
     <span class="voice-assistant-status" id="voiceAssistantStatus" role="status" aria-live="polite"></span>
@@ -877,8 +877,6 @@
 
     let failedVoiceButton = null;
     const voiceCallbacks = {
-      transcribe: window.SmartCoutureVoiceServer?.transcribe,
-      requestConsent: window.SmartCoutureVoiceServer?.requestConsent,
       onState(listening, button, details) {
         const status = $("#voiceDictationStatus");
         if (details?.phase === "listening") {
@@ -936,6 +934,10 @@
         }
       },
       onError(message, button) {
+        if (window.navigator.standalone === true) {
+          message = "Sur cette application iPhone, touchez le champ puis le micro du clavier.";
+          if (button?.matches(".js-voice-assistant")) setTimeout(() => $("#voiceTranscript").focus(), 0);
+        }
         const status = $("#voiceDictationStatus");
         status.textContent = `Erreur — ${message}`;
         status.classList.add("show");

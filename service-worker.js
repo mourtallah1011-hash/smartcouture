@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartcouture-static-v7";
+const CACHE_NAME = "smartcouture-static-v9";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

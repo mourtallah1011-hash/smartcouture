@@ -90,3 +90,14 @@ html:not([data-page="login"]) body::after{background:#0E3B32}
 .topbar .nav-btn.active{background:#B9764A;color:#0A2A24}
 .sc-auth-control{overflow:hidden}
 .topbar .btn-primary{background:#B9764A!important;color:#0A2A24!important}
+
+/* Application fixe : la page ne rebondit pas, seul le contenu défile */
+html{height:100%;overflow:hidden}
+html:not([data-page="login"]) body{position:fixed;top:0;left:0;right:0;height:100dvh;margin:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+.page.active{animation:none!important}
+@media(display-mode:standalone){
+html{height:100vh;min-height:100vh}
+html body,html:not([data-page="login"]) body{height:100vh;min-height:100vh}}
+/* Dictée seule : pas d'assistant IA */
+#voiceAssistantPanel .voice-assistant-actions button:not(#voiceStop),#voiceAssistantPanel [id*="Response"],#voiceAssistantPanel [id*="Answer"],#voiceAssistantPanel [id*="Reply"]{display:none!important}
+#voiceSend,#voiceAssistantAnswer{display:none!important}
